@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "server.js"
+    }
+  ],
+  "functions": {
+    "server.js": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/notifications/run",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/reconcile-purchases",
+      "schedule": "*/10 * * * *"
+    }
+  ]
+}
