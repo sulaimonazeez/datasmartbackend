@@ -36,6 +36,7 @@ import { runAutoPurchase }    from "./cron/autoPurchaseCron.js";
 connectDb();
 const app = express();
 
+// tbe routes is down below
 // Vercel sits in front of this app as a proxy — without this, req.ip
 // and express-rate-limit's IP-based keying would all resolve to
 // Vercel's internal proxy IP instead of the real client IP. Affects
