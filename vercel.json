@@ -12,15 +12,5 @@
       "src": "/(.*)",
       "dest": "server.js"
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/notifications/run",
-      "schedule": "0 7 * * *"
-    },
-    {
-      "path": "/api/cron/reconcile-purchases",
-      "schedule": "*/10 * * * *"
-    }
   ]
 }
