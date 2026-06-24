@@ -59,9 +59,13 @@ const resellerTransactionSchema = new mongoose.Schema(
 
     // ── Status lifecycle ──────────────────────────────────────
     // pending → processing → success | failed
+    // "reconciling" is a transient claim-state used only by
+    // cron/reconcileStuckResellerTransactions.js to atomically claim a
+    // stuck transaction before refunding it, preventing two overlapping
+    // cron runs from double-refunding the same one.
     status: {
       type: String,
-      enum: ["pending", "processing", "success", "failed"],
+      enum: ["pending", "processing", "reconciling", "success", "failed"],
       default: "pending",
       index: true,
     },

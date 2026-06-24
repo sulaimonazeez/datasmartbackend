@@ -29,22 +29,6 @@ export function hashValue(plainText) {
 }
 
 /**
- * Compare an incoming plain-text value against a stored hash.
- * Uses timing-safe comparison to prevent timing attacks.
- */
-export function verifyHash(plainText, storedHash) {
-  const incoming = hashValue(plainText);
-  try {
-    return crypto.timingSafeEqual(
-      Buffer.from(incoming, "hex"),
-      Buffer.from(storedHash, "hex")
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Build the string a reseller must sign.
  * Format: "<apiKey>:<timestamp>:<body_hash>"
  * Body hash = SHA-256 of the JSON-stringified request body.

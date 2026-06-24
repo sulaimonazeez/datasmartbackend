@@ -36,7 +36,6 @@
 // ═══════════════════════════════════════════════════════════
 
 import express    from "express";
-import rateLimit  from "express-rate-limit";
 
 import { resellerJwtMiddleware }                            from "../middleware/resellerJwtMiddleware.js";
 import { resellerAuthMiddleware }                           from "../middleware/resellerAuthMiddleware.js";
@@ -60,14 +59,11 @@ const router = express.Router();
 router.post("/reseller-application", resellerApplication);
 
 // ── Auth rate limiter (applies to login, register, password reset) ─
-const authLimiter = rateLimit({
-  windowMs: 15 * 60_000,
-  max: 20,
-  keyGenerator: (req) => req.ip || "unknown",
-  message: { success: false, message: "Too many attempts. Try again in 15 minutes." },
-  standardHeaders: true,
-  legacyHeaders:   false,
-});
+// Single source of truth now — this used to be a second, separately
+// defined inline limiter (20/15min) that diverged from the one exported
+// by resellerRateLimiter.js (10/15min, never actually wired in anywhere).
+// That's the one wired in here now.
+const authLimiter = resellerAuthRateLimiter;
 
 // ── Email / password auth endpoints ─────────────────────────
 router.post("/reseller/auth/register",        authLimiter, registerReseller);

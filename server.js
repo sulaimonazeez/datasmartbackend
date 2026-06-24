@@ -7,6 +7,31 @@ import cors         from "cors";
 import helmet       from "helmet";
 import cookieParser from "cookie-parser";
 
+// express-mongo-sanitize is incompatible with Express 5 (req.query is a
+// read-only getter in Express 5 and cannot be reassigned). We sanitize
+// in-place instead: walk the object tree and strip keys that start with
+// "$" or contain ".".
+function sanitizeInPlace(obj) {
+  if (!obj || typeof obj !== "object") return;
+  for (const key of Object.keys(obj)) {
+    if (key.startsWith("$") || key.includes(".")) {
+      delete obj[key];
+    } else {
+      sanitizeInPlace(obj[key]);
+    }
+  }
+}
+function mongoSanitizeMiddleware(req, _res, next) {
+  sanitizeInPlace(req.body);
+  sanitizeInPlace(req.params);
+  // req.query is read-only in Express 5 — mutate its properties instead
+  sanitizeInPlace(req.query);
+  next();
+}
+
+import rateLimit    from "express-rate-limit";
+import { requestIdMiddleware } from "./middleware/requestId.js";
+
 import myRoute            from "./routes/userRouter.js";
 import commissionRouter   from "./routes/referralRoutes.js";
 import cronRoute          from "./routes/cronRoute.js";
@@ -24,27 +49,45 @@ import securityRoutes from "./routes/securityRoutes.js";
 import adminSecurityRoutes from "./admin/securityAdminRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import adminAnalyticsRoutes from "./admin/analyticsAdminRoutes.js";
+import publicRoutes    from "./routes/publicRoutes.js";
+import giveawayRoutes  from "./routes/giveawayRoutes.js";
 
 import "./models/ResellerAccount.js";
 import "./models/ResellerApiKey.js";
 import "./models/ResellerTransaction.js";
 import "./models/ResellerAuditLog.js";
 import "./models/ResellerWalletFunding.js";
+import "./models/GiveawayCampaign.js";
+import "./models/GiveawayClaim.js";
 import { autoRegisterModels } from "./utils/autoRegisterModels.js";
 import { runAutoPurchase }    from "./cron/autoPurchaseCron.js";
 
 connectDb();
 const app = express();
 
-// tbe routes is down below
-// Vercel sits in front of this app as a proxy — without this, req.ip
-// and express-rate-limit's IP-based keying would all resolve to
-// Vercel's internal proxy IP instead of the real client IP. Affects
-// the referral fraud signals (signupIp) and every IP-keyed rate
-// limiter (notificationRateLimiter, resellerRateLimiter, referralRateLimiter).
+// Vercel sits in front of this app as a proxy — trust it so req.ip
+// and rate-limit IP keying resolve to the real client IP.
 app.set("trust proxy", 1);
 
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
+// ── Security headers ─────────────────────────────────────────
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc:     ["'self'"],
+        scriptSrc:      ["'self'", "'unsafe-inline'", "https://js.paystack.co", "https://fonts.googleapis.com"],
+        styleSrc:       ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc:        ["'self'", "https://fonts.gstatic.com"],
+        imgSrc:         ["'self'", "data:", "blob:", "https:"],
+        connectSrc:     ["'self'", "https://paystar.com.ng", "https://api.paystack.co"],
+        frameSrc:       ["'self'", "https://js.paystack.co"],
+        objectSrc:      ["'none'"],
+        upgradeInsecureRequests: [],
+      },
+    },
+    crossOriginResourcePolicy: false,
+  })
+);
 
 const allowedOrigins = [
   "http://localhost:5173", "http://localhost:3000",
@@ -61,9 +104,10 @@ app.use(cors({
 
 app.use(cookieParser());
 
+// ── Request ID — stamps every request for log tracing ────
+app.use(requestIdMiddleware);
+
 // ── Raw body capture for Payvessel HMAC verification ─────────
-// Must come BEFORE express.json() so req.body is the raw Buffer
-// for webhook routes, and parsed JSON for everything else.
 app.use((req, res, next) => {
   if (req.path === "/api/reseller/webhook/fund") {
     let raw = [];
@@ -79,7 +123,37 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
+
+// ── NoSQL injection sanitisation ─────────────────────────────
+app.use(mongoSanitizeMiddleware);
+
+if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test") {
+  app.use(morgan("dev"));
+}
+
+// ── Helper: normalise IPv4-mapped IPv6 addresses ─────────────
+// express-rate-limit v8 throws ERR_ERL_KEY_GEN_IPV6 if a custom
+// keyGenerator touches req.ip without stripping the ::ffff: prefix
+// that Node appends to IPv4 addresses on dual-stack systems.
+// Every rate limiter in this file uses this helper.
+function normaliseIp(req) {
+  const raw = req.ip || "";
+  return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
+}
+
+// ── Global rate limiter ───────────────────────────────────────
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => normaliseIp(req),
+  message: { message: "Too many requests. Please try again later." },
+  skip: (req) => {
+    return req.path === "/api/reseller/webhook/fund" || req.path === "/api/payvessel/webhook";
+  },
+});
+app.use(globalLimiter);
 
 // ── Routes ───────────────────────────────────────────────────
 app.use("/api", authRoute);
@@ -97,6 +171,8 @@ app.use("/api/admin/security", adminSecurityRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/admin/analytics", adminAnalyticsRoutes);
 app.use("/apis",              commissionRouter);
+app.use("/api/public",   publicRoutes);
+app.use("/api/giveaway", giveawayRoutes);
 app.use(myRoute);
 app.use(adminRoute);
 

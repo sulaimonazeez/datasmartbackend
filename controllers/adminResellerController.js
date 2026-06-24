@@ -216,6 +216,18 @@ export const getResellerAuditLogs = async (req, res) => {
 // POST /admin/resellers/:id/wallet/adjust
 // Manually credit or debit reseller wallet (admin-only)
 // Body: { amount, type: "credit"|"debit", reason }
+//
+// Previously this read reseller.walletBalance, computed a delta in app
+// code, then called .save() — a read-then-write race that could lose an
+// update if it overlapped with a reseller's own purchase debit or
+// another admin adjustment. Also the only record of who/what/why was a
+// console.log line, which is ephemeral on Vercel and not queryable.
+//
+// Now: a single atomic $inc (with a $gte balance filter on debits, so
+// insufficient-balance is enforced by the same operation that would
+// otherwise overdraw it, not a separate stale read), and a permanent
+// ResellerAuditLog entry recording the admin, the delta, the reason, and
+// the before/after balance.
 // ═══════════════════════════════════════════════════════════
 export const adjustResellerWallet = async (req, res) => {
   try {
@@ -230,32 +242,57 @@ export const adjustResellerWallet = async (req, res) => {
       return res.status(400).json({ success: false, message: "amount must be a positive number" });
     }
 
-    const delta = type === "credit" ? value : -value;
-
-    const reseller = await ResellerAccount.findById(req.params.id);
-    if (!reseller) {
+    const before = await ResellerAccount.findById(req.params.id).select("walletBalance businessName").lean();
+    if (!before) {
       return res.status(404).json({ success: false, message: "Reseller not found" });
     }
 
-    if (type === "debit" && reseller.walletBalance < value) {
+    const delta = type === "credit" ? value : -value;
+    const filter =
+      type === "credit"
+        ? { _id: req.params.id }
+        : { _id: req.params.id, walletBalance: { $gte: value } }; // atomic sufficiency check on debit
+
+    const updated = await ResellerAccount.findOneAndUpdate(
+      filter,
+      { $inc: { walletBalance: delta } },
+      { new: true }
+    );
+
+    if (!updated) {
+      // Only reachable on debit: balance was insufficient AT WRITE TIME,
+      // re-checked atomically rather than from the stale `before` read.
       return res.status(400).json({
         success: false,
         message: "Debit amount exceeds wallet balance",
-        currentBalance: reseller.walletBalance,
+        currentBalance: before.walletBalance,
       });
     }
 
-    reseller.walletBalance += delta;
-    await reseller.save();
+    await ResellerAuditLog.create({
+      reseller: updated._id,
+      action: `ADMIN_WALLET_${type.toUpperCase()}`,
+      ipAddress: req.ip || "unknown",
+      statusCode: 200,
+      outcome: "success",
+      requestSummary: {
+        adminId: req.user?.id || null,
+        type,
+        amount: value,
+        reason: reason || null,
+        balanceBefore: before.walletBalance,
+        balanceAfter: updated.walletBalance,
+      },
+    });
 
     console.log(
-      `[ADMIN WALLET ADJUST] ${type} ₦${value} on ${reseller.businessName}. New balance: ₦${reseller.walletBalance}. Reason: ${reason || "N/A"}`
+      `[ADMIN WALLET ADJUST] ${type} ₦${value} on ${updated.businessName} by admin ${req.user?.id}. New balance: ₦${updated.walletBalance}. Reason: ${reason || "N/A"}`
     );
 
     return res.status(200).json({
       success: true,
       message: `Wallet ${type}ed ₦${value}`,
-      newBalance: reseller.walletBalance,
+      newBalance: updated.walletBalance,
     });
   } catch (err) {
     console.error("[ADMIN WALLET ADJUST]", err.message);

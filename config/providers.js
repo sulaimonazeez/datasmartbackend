@@ -1,16 +1,33 @@
+// config/providers.js
+//
+// SECURITY FIX: The Inlomax API token is now loaded from an environment
+// variable (INLOMAX_API_KEY) instead of being hardcoded in source.
+// Rotate the old token in your Inlomax dashboard immediately after
+// deploying this change, then set the new one as an env var.
+//
+// Required env var:
+//   INLOMAX_API_KEY=<your token from inlomax dashboard>
+
+if (!process.env.INLOMAX_API_KEY) {
+  console.error(
+    "[STARTUP] CRITICAL: INLOMAX_API_KEY environment variable is not set. " +
+    "Provider API calls will fail. Set this in your Vercel/server environment."
+  );
+}
+
 export default {
   inlomax: {
     baseURL: "https://inlomax.com/api",
-    endpoints: { 
+    endpoints: {
       data: "/services",
-      cable: "/cable"      // 👈 Add the cable TV endpoint here
+      cable: "/cable",
     },
     headers: {
-      Authorization: "Token 3bfi9t7sg5sr3nbsptygrnnwbvl676yhi0u30rdy",
+      Authorization: `Token ${process.env.INLOMAX_API_KEY || ""}`,
       "Content-Type": "application/json",
     },
 
-    // Transform DATA PLANS (already good)
+    // Transform DATA PLANS
     transformResponse: (response) => {
       if (!response || response.status !== "success" || !response.data?.dataPlans?.length) {
         console.log("⚠️ Invalid or empty Inlomax dataPlans");
@@ -32,7 +49,7 @@ export default {
       return plans;
     },
 
-    // 👇 NEW: Transform Cable TV Plans
+    // Transform Cable TV Plans
     transformCableResponse: (response) => {
       if (!response || response.status !== "success" || !response.data?.cablePlans?.length) {
         console.log("⚠️ Invalid or empty Inlomax cablePlans");

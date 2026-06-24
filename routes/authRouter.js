@@ -13,7 +13,7 @@ import { CablePayment } from "../controllers/cablePaymentControllers.js";
 import { getUserAccount } from "../controllers/getUserAccountController.js";
 import { BuyBundle } from "../controllers/buyBundleController.js";
 import { getAllDataPlans } from "../controllers/planController.js";
-import { getUserTransactions } from "../controllers/transactionHistoryController.js";
+import { getUserTransactions, getTransactionStatus } from "../controllers/transactionHistoryController.js";
 import { createController } from "../controllers/userAccountCreateController.js";
 import { payvesselWebhook } from "../controllers/payvesselWebhook.js";
 import { verifyController } from "../controllers/pinController.js";
@@ -22,6 +22,18 @@ import { AirtimePurchase } from "../controllers/airtimeController.js";
 import { getCable } from "../controllers/cableController.js";
 import { VerifyNameController } from "../controllers/cableVerifyControlller.js";
 import { getReceiptPdf } from "../controllers/receiptController.js";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+
+// Rate limiter for password-reset flow (brute-force prevention)
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req),
+  message: { message: "Too many attempts. Please wait 15 minutes." },
+});
+
 
 const authRoute = express.Router();
 
@@ -39,6 +51,7 @@ authRoute.post("/data/purchase", [body("phoneNumber")
       .isInt({ min: 1 }).withMessage("serviceID must be a positive integer")], verifyToken, requirePinToken, BuyBundle);
 authRoute.get("/transaction", verifyToken, getUserTransactions);
 authRoute.get("/transaction/:id/receipt", verifyToken, getReceiptPdf);
+authRoute.get("/transaction/:id/status", verifyToken, getTransactionStatus);
 
 // Account Management
 authRoute.post("/account/generate", verifyToken, createController);
@@ -51,11 +64,12 @@ authRoute.get("/fetch/details", verifyToken, getUserAccount);
 authRoute.post("/verify/pin", verifyToken, verifyController);
 authRoute.post("/pin/set-up", verifyToken, PinSetUp);
 authRoute.get("/pin/status", verifyToken, PinStatus);
-authRoute.post("/auth/forgot-password", forgotPassword);
-authRoute.post("/auth/verify-otp", verifyOtp);
-authRoute.post("/auth/reset-password", resetPassword);
+authRoute.post("/auth/forgot-password", passwordResetLimiter, forgotPassword);
+authRoute.post("/auth/verify-otp", passwordResetLimiter, verifyOtp);
+authRoute.post("/auth/reset-password", passwordResetLimiter, resetPassword);
 
 authRoute.post("/update-pin", verifyToken, PinUpdate);
+
 // Cable
 authRoute.post("/verify/cable", [body("provider").isString(), body("cardNumber")
     .exists().withMessage("Smartcard number is required")
@@ -65,6 +79,7 @@ authRoute.get("/cable/plans", verifyToken, getCable);
 authRoute.post("/cable/subscribe", verifyToken, requirePinToken, CablePayment);
 
 authRoute.get("/check", checkAuth);
+
 // Airtime
 authRoute.post("/airtime/purchase",[body("network").isString(),body("phoneNumber")
   .isString()
@@ -83,7 +98,5 @@ authRoute.post(
   express.json({ verify: (req, res, buf) => (req.rawBody = buf) }),
   payvesselWebhook
 );
-
-// Dangerous admin route (should be removed)
 
 export default authRoute;

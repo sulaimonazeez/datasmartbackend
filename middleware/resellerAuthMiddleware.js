@@ -9,7 +9,6 @@ import ResellerAccount from "../models/ResellerAccount.js";
 import ResellerAuditLog from "../models/ResellerAuditLog.js";
 import {
   hashValue,
-  verifyHash,
   buildSignaturePayload,
   computeSignature,
   verifySignature,
