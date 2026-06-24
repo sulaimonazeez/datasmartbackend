@@ -13,11 +13,36 @@ const giveawayCampaignSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+
+    // ── Reward type ──────────────────────────────────────────────────────────
+    // WALLET_CREDIT: credit the user's wallet directly.
+    // AIRTIME:       deliver airtime to a phone number the user enters at claim.
+    // DATA:          deliver a data bundle the user selects at claim.
+    reward_type: {
+      type: String,
+      enum: ["WALLET_CREDIT", "AIRTIME", "DATA"],
+      required: true,
+      default: "WALLET_CREDIT",
+    },
+
+    // ── Reward value ─────────────────────────────────────────────────────────
+    // For WALLET_CREDIT / AIRTIME: the naira amount.
+    // For DATA: the serviceId of the data plan (resolved to amount server-side).
     reward_amount: {
       type: Number,
       required: true,
       min: 1,
     },
+
+    // For DATA reward type only. Stores the Inlomax serviceID, dataPlan label,
+    // and network so the admin can describe what bundle is being given and the
+    // backend can call the provider without trusting client input.
+    data_plan: {
+      service_id: { type: String },  // e.g. "1234" from DataPlan.serviceID
+      network:    { type: String },  // "MTN" / "Airtel" / "Glo" / "9mobile"
+      label:      { type: String },  // human-readable, e.g. "1GB MTN Gifting"
+    },
+
     total_winners: {
       type: Number,
       required: true,
