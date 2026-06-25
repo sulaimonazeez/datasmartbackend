@@ -51,6 +51,7 @@ import analyticsRoutes from "./routes/analyticsRoutes.js";
 import adminAnalyticsRoutes from "./admin/analyticsAdminRoutes.js";
 import publicRoutes    from "./routes/publicRoutes.js";
 import giveawayRoutes  from "./routes/giveawayRoutes.js";
+import pushRoutes      from "./routes/pushRoutes.js";
 
 import "./models/ResellerAccount.js";
 import "./models/ResellerApiKey.js";
@@ -59,6 +60,7 @@ import "./models/ResellerAuditLog.js";
 import "./models/ResellerWalletFunding.js";
 import "./models/GiveawayCampaign.js";
 import "./models/GiveawayClaim.js";
+import "./models/PushSubscription.js";
 import { autoRegisterModels } from "./utils/autoRegisterModels.js";
 import { runAutoPurchase }    from "./cron/autoPurchaseCron.js";
 
@@ -173,6 +175,7 @@ app.use("/api/admin/analytics", adminAnalyticsRoutes);
 app.use("/apis",              commissionRouter);
 app.use("/api/public",   publicRoutes);
 app.use("/api/giveaway", giveawayRoutes);
+app.use("/api/push",     pushRoutes);
 app.use(myRoute);
 app.use(adminRoute);
 
