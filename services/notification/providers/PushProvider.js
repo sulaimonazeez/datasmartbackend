@@ -24,7 +24,7 @@
 // those subscriptions inactive so they're never retried.
 
 import webpush from "web-push";
-import PushSubscription from "../../models/PushSubscription.js";
+import PushSubscription from "../../../models/PushSubscription.js";
 
 export const channel = "push";
 
