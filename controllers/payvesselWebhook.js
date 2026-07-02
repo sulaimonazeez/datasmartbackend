@@ -3,6 +3,7 @@ import WalletFunding from "../models/WalletFunding.js";
 import Balance from "../models/Balance.js";
 import User from "../models/UserDb.js";
 import { sendWalletFundedEmail } from "../services/emailService.js";
+import { forwardDepositToInlomax } from "../services/payvesselTransferService.js";
 
 const ALLOWED_IPS = ["3.255.23.38", "162.246.254.36"];
 const SECRET      = process.env.PAVSSEL_SECRETKEY || process.env.PAYVSSEL_SECRETKEY || "";
@@ -107,6 +108,20 @@ export const payvesselWebhook = async (req, res) => {
       reference,
       newBalance:  updatedBalance.balance,
     }).catch(err => console.error("[EMAIL] Wallet funded email failed:", err.message));
+
+    // STEP 12: Forward the settled amount to the Inlomax funding account
+    // (non-blocking — never delay the webhook response). Idempotency is
+    // keyed off `reference` (this deposit's transaction_reference) inside
+    // forwardDepositToInlomax, so a duplicate/retried webhook for the same
+    // deposit can never trigger a second outbound transfer. Failures are
+    // logged and alert an admin email — they do NOT retry automatically
+    // and do NOT affect the user-facing wallet credit above, which has
+    // already succeeded by this point.
+    forwardDepositToInlomax({
+      sourceReference: reference,
+      userEmail: email,
+      amount: settleAmount,
+    }).catch(err => console.error("[INLOMAX TOPUP] Unhandled error:", err.message));
 
     return res.status(200).json({ message: "success", balance: updatedBalance.balance });
 
