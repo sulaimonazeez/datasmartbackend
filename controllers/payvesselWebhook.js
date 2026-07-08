@@ -68,11 +68,11 @@ export const payvesselWebhook = async (req, res) => {
 
     // STEP 8: Apply fee rules
     if (amount > 3000) {
-      fee         += 50;
-      settleAmount -= 50;
+      fee         += 20;
+      settleAmount -= 20;
     } else {
-      fee         += 25;
-      settleAmount -= 25;
+      fee         += 10;
+      settleAmount -= 10;
     }
 
     // STEP 9: Credit wallet
