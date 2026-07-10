@@ -6,6 +6,8 @@ import morgan       from "morgan";
 import cors         from "cors";
 import helmet       from "helmet";
 import cookieParser from "cookie-parser";
+//import autoPurchaseRoutes from "./routes/autoPurchaseRoutes.js";
+import electricityRoutes  from "./routes/electricityRoutes.js";
 
 // express-mongo-sanitize is incompatible with Express 5 (req.query is a
 // read-only getter in Express 5 and cannot be reassigned). We sanitize
@@ -176,6 +178,8 @@ app.use("/apis",              commissionRouter);
 app.use("/api/public",   publicRoutes);
 app.use("/api/giveaway", giveawayRoutes);
 app.use("/api/push",     pushRoutes);
+//app.use("/api/auto-purchase", autoPurchaseRoutes);
+app.use("/api/electricity",   electricityRoutes);
 app.use(myRoute);
 app.use(adminRoute);
 
