@@ -798,3 +798,103 @@ export async function sendInlomaxBalanceCheckFailedEmail({ to, raw }) {
     });
   } catch (e) { console.error("[INLOMAX BALANCE CHECK FAILED EMAIL]", e.message); }
 }
+
+
+
+export async function sendPinLockedEmail({ to, firstName }) {
+  try {
+    if (!to) return;
+
+    await resend.emails.send({
+      from: FROM,
+      to,
+      subject: "🔒 Your PayStar transaction PIN is locked",
+      html: wrap(`
+        ${header("Security Alert")}
+        <tr><td style="padding:40px;text-align:center;">
+          <div style="font-size:2.5rem;margin-bottom:16px;">🔒</div>
+          <h1 style="margin:0 0 8px;font-size:1.35rem;color:#fff;font-weight:800;">Transaction PIN Locked</h1>
+          <p style="margin:0 0 24px;color:#6B7394;font-size:0.9rem;line-height:1.7;">
+            Hi ${firstName || ""}, your PayStar transaction PIN was entered incorrectly
+            3 times in a row, so we've locked it to protect your wallet.
+          </p>
+          <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:16px 18px;margin-bottom:24px;text-align:left;">
+            <p style="margin:0;color:#FF4D6D;font-size:0.85rem;line-height:1.7;">
+              If this wasn't you, someone may be trying to access your account —
+              consider also changing your password.
+            </p>
+          </div>
+          <p style="margin:0 0 8px;color:#e2e8f0;font-size:0.9rem;line-height:1.7;">
+            To unlock it: open the PayStar app, go to <strong>Profile &gt; Reset PIN</strong>,
+            and confirm your email with the code we send you before choosing a new PIN.
+          </p>
+          <p style="margin:16px 0 0;color:#6B7394;font-size:0.78rem;line-height:1.7;">
+            Your PIN will stay locked until you complete that step — it will not unlock on its own.
+          </p>
+        </td></tr>
+        ${footer()}
+      `),
+    });
+  } catch (e) { console.error("[PIN LOCKED EMAIL]", e.message); }
+}
+
+export async function sendPinResetOtpEmail({ to, firstName, otp }) {
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to,
+      subject: "Your PayStar PIN Reset Code",
+      html: wrap(`
+        ${header("PIN Reset")}
+        <tr><td style="padding:40px;text-align:center;">
+          <div style="font-size:2.5rem;margin-bottom:16px;">🔐</div>
+          <h1 style="margin:0 0 8px;font-size:1.35rem;color:#fff;font-weight:800;">Reset Your Transaction PIN</h1>
+          <p style="margin:0 0 28px;color:#6B7394;font-size:0.9rem;line-height:1.7;">
+            Hi ${firstName || ""}, use the code below to confirm it's you and set a new PIN.<br/>
+            It expires in <strong style="color:#F0A500;">10 minutes</strong>.
+          </p>
+          <div style="background:rgba(240,165,0,0.08);border:2px dashed rgba(240,165,0,0.3);border-radius:16px;padding:28px;margin-bottom:28px;display:inline-block;width:100%;box-sizing:border-box;">
+            <div style="font-size:2.8rem;font-weight:900;letter-spacing:0.4em;color:#F0A500;font-family:'Courier New',monospace;">${otp}</div>
+            <div style="font-size:0.73rem;color:#6B7394;margin-top:8px;letter-spacing:0.08em;text-transform:uppercase;">One-Time Code</div>
+          </div>
+          <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:14px 18px;margin-bottom:24px;text-align:left;">
+            <p style="margin:0;color:#FF4D6D;font-size:0.82rem;line-height:1.65;">
+              ⚠️ <strong>Never share this code with anyone.</strong> PayStar will never ask for it.
+            </p>
+          </div>
+          <p style="margin:0;color:#6B7394;font-size:0.78rem;line-height:1.7;">
+            If you did not request a PIN reset, ignore this email and consider changing your password.
+          </p>
+        </td></tr>
+        ${footer()}
+      `),
+    });
+  } catch (e) { console.error("[PIN RESET OTP EMAIL]", e.message); }
+}
+
+export async function sendPinResetSuccessEmail({ to, firstName }) {
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to,
+      subject: "✅ Your PayStar transaction PIN has been reset",
+      html: wrap(`
+        ${header("PIN Reset")}
+        <tr><td style="padding:40px;text-align:center;">
+          <div style="font-size:2.5rem;margin-bottom:16px;">✅</div>
+          <h1 style="margin:0 0 8px;font-size:1.35rem;color:#fff;font-weight:800;">PIN Reset Successful</h1>
+          <p style="margin:0;color:#6B7394;font-size:0.9rem;line-height:1.7;">
+            Hi ${firstName || ""}, your transaction PIN was just reset and unlocked.
+            You can now use your new PIN to make purchases.
+          </p>
+          <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:14px 18px;margin-top:24px;text-align:left;">
+            <p style="margin:0;color:#FF4D6D;font-size:0.82rem;line-height:1.65;">
+              If you didn't make this change, contact support immediately.
+            </p>
+          </div>
+        </td></tr>
+        ${footer()}
+      `),
+    });
+  } catch (e) { console.error("[PIN RESET SUCCESS EMAIL]", e.message); }
+}

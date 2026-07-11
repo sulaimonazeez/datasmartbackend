@@ -1,5 +1,6 @@
 import express from "express";
 import { verifyToken } from "../middleware/authMiddleware.js";
+import { requestPinReset, confirmPinResetAndSetNewPin } from "../controllers/pinResetController.js";
 import { logout } from "../controllers/logoutController.js";
 import { forgotPassword, verifyOtp, resetPassword } from "../controllers/authController.js";
 import { checkAuth } from "../controllers/authController.js";
@@ -52,7 +53,8 @@ authRoute.post("/data/purchase", [body("phoneNumber")
 authRoute.get("/transaction", verifyToken, getUserTransactions);
 authRoute.get("/transaction/:id/receipt", verifyToken, getReceiptPdf);
 authRoute.get("/transaction/:id/status", verifyToken, getTransactionStatus);
-
+authRoute.post("/pin/reset/request", verifyToken, passwordResetLimiter, requestPinReset);
+authRoute.post("/pin/reset/confirm", verifyToken, passwordResetLimiter, confirmPinResetAndSetNewPin);
 // Account Management
 authRoute.post("/account/generate", verifyToken, createController);
 authRoute.get("/fetch/details", verifyToken, getUserAccount);

@@ -17,7 +17,18 @@ const pinSchema = new mongoose.Schema({
     pinHash: {
       type: String,
       required: true,
-    }
+    },
+    failedAttempts: {
+      type: Number,
+      default: 0,
+    },
+    isLocked: {
+      type: Boolean,
+      default: false,
+    },
+    lockedAt: {
+      type: Date,
+    },
 })
 
 const pinSchemas = mongoose.model("Pin", pinSchema);

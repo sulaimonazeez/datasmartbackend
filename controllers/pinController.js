@@ -2,12 +2,12 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import pinSchemas from "../models/PinModel.js";
 import PinVerificationToken from "../models/PinVerificationToken.js";
+import { sendPinLockedEmail } from "../services/emailService.js";
 
-// How long a successful PIN verification stays usable to authorize a
-// purchase. Long enough to cover the request that immediately follows
-// verification, short enough to limit the window if a token ever leaked
-// (e.g. logged, or visible in a browser devtools network tab).
 const PIN_TOKEN_TTL_MS = 90 * 1000;
+
+// Wrong PIN entries allowed before the PIN is locked.
+const MAX_FAILED_ATTEMPTS = 3;
 
 export const verifyController = async (req, res) => {
   try {
@@ -22,16 +22,54 @@ export const verifyController = async (req, res) => {
 
     const record = await pinSchemas.findOne({ user: req.user.id });
     if (!record) {
-      // No PIN set up yet. Previously this auto-created a record with the
-      // plaintext default "1234" and reported it as valid — fail closed
-      // instead; the frontend's pin/status check should route the user to
-      // set-up before this is ever reached in practice.
       return res.status(200).json({ valid: false, message: "PIN not set up" });
     }
 
+    // Already locked from a previous session.
+    if (record.isLocked) {
+      return res.status(423).json({
+        valid: false,
+        code: "PIN_LOCKED",
+        message:
+          "Your transaction PIN is locked after too many wrong attempts. Check your email for instructions to reset it, or go to Profile > Reset PIN.",
+      });
+    }
+
     const match = await bcrypt.compare(String(pin), record.pinHash);
+
     if (!match) {
-      return res.status(200).json({ valid: false });
+      record.failedAttempts = (record.failedAttempts || 0) + 1;
+
+      if (record.failedAttempts >= MAX_FAILED_ATTEMPTS) {
+        record.isLocked = true;
+        record.lockedAt = new Date();
+        await record.save();
+
+        sendPinLockedEmail({ to: req.user.email, firstName: req.user.firstName }).catch((err) =>
+          console.error("[PIN] Failed to send lock notification email:", err.message)
+        );
+
+        return res.status(423).json({
+          valid: false,
+          code: "PIN_LOCKED",
+          message:
+            "Too many wrong attempts. Your transaction PIN is now locked for your security — check your email for instructions to reset it.",
+        });
+      }
+
+      await record.save();
+      const remaining = MAX_FAILED_ATTEMPTS - record.failedAttempts;
+      return res.status(200).json({
+        valid: false,
+        attemptsRemaining: remaining,
+        message: `Incorrect PIN. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining before it's locked.`,
+      });
+    }
+
+    // Correct PIN — clear any prior failed attempts.
+    if (record.failedAttempts > 0) {
+      record.failedAttempts = 0;
+      await record.save();
     }
 
     const token = crypto.randomBytes(32).toString("hex");
@@ -41,8 +79,6 @@ export const verifyController = async (req, res) => {
       expiresAt: new Date(Date.now() + PIN_TOKEN_TTL_MS),
     });
 
-    // Never return the PIN itself — only a one-time token the purchase
-    // endpoint can redeem to prove PIN verification actually happened.
     return res.status(200).json({ valid: true, pinToken: token });
   } catch (error) {
     console.log(error);
