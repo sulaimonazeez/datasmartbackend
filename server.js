@@ -1,3 +1,4 @@
+import "./instrument.js";
 import dotenv from "dotenv";
 dotenv.config();
 import express      from "express";
@@ -68,6 +69,7 @@ import "./models/GiveawayClaim.js";
 import "./models/PushSubscription.js";
 import { autoRegisterModels } from "./utils/autoRegisterModels.js";
 import { runAutoPurchase }    from "./cron/autoPurchaseCron.js";
+import * as Sentry from "@sentry/node";
 
 connectDb();
 const app = express();
@@ -191,6 +193,7 @@ app.use(adminRoute);
 
 app.use((req, res) => res.status(404).json({ message: "Route not found." }));
 
+app.use(Sentry.expressErrorHandler());
 app.use((err, req, res, next) => {
   console.error("[ERROR]", err.message);
   if (err.message?.includes("CORS")) return res.status(403).json({ message: "Not allowed by CORS." });
