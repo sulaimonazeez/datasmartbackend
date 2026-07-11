@@ -81,7 +81,7 @@ export const verifyController = async (req, res) => {
 
     return res.status(200).json({ valid: true, pinToken: token });
   } catch (error) {
-    console.log(error);
+    console.error("[PIN] verifyController error:", error.message);
     return res.status(500).json({ valid: false, message: "Error Occured" });
   }
 };

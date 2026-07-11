@@ -23,6 +23,7 @@ import { AirtimePurchase } from "../controllers/airtimeController.js";
 import { getCable } from "../controllers/cableController.js";
 import { VerifyNameController } from "../controllers/cableVerifyControlller.js";
 import { getReceiptPdf } from "../controllers/receiptController.js";
+import { changePassword } from "../controllers/changePasswordController.js";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 // Rate limiter for password-reset flow (brute-force prevention)
@@ -63,14 +64,15 @@ authRoute.get("/fetch/details", verifyToken, getUserAccount);
 // query param on a GET request, which means it could end up in server
 // access logs, browser history, and proxy logs. A request body is not
 // logged by default the way a URL is.
-authRoute.post("/verify/pin", verifyToken, verifyController);
+authRoute.post("/verify/pin", verifyToken, passwordResetLimiter, verifyController);
 authRoute.post("/pin/set-up", verifyToken, PinSetUp);
 authRoute.get("/pin/status", verifyToken, PinStatus);
 authRoute.post("/auth/forgot-password", passwordResetLimiter, forgotPassword);
 authRoute.post("/auth/verify-otp", passwordResetLimiter, verifyOtp);
 authRoute.post("/auth/reset-password", passwordResetLimiter, resetPassword);
 
-authRoute.post("/update-pin", verifyToken, PinUpdate);
+authRoute.post("/update-pin", verifyToken, passwordResetLimiter, PinUpdate);
+authRoute.post("/change-password", verifyToken, passwordResetLimiter, changePassword);
 
 // Cable
 authRoute.post("/verify/cable", [body("provider").isString(), body("cardNumber")

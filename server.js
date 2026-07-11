@@ -97,12 +97,12 @@ app.use(
 
 const allowedOrigins = [
   "http://localhost:5173", "http://localhost:3000",
-  process.env.CLIENT_URL, "https://paystar.com.ng", "https://www.paystar.com.ng",
+  process.env.CLIENT_URL, "https://paystar.com.ng", "https://www.paystar.com.ng", "https://paystarng.vercel.app",
 ].filter(Boolean);
 
 app.use(cors({
   origin: (origin, cb) => {
-    if (!origin || allowedOrigins.includes(origin) || origin.endsWith(".vercel.app")) return cb(null, true);
+    if (!origin || allowedOrigins.includes(origin) || origin.match(/^https:\/\/paystar.*\.vercel\.app$/)) return cb(null, true);
     cb(new Error("CORS: not allowed"));
   },
   credentials: true,
