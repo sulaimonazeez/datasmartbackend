@@ -5,10 +5,10 @@
 // that should ever touch Balance.balance for a purchase.
 //
 // Flow:
-//   idempotency check -> atomic wallet debit -> create purchase record
-//   -> call provider (outside the DB transaction) -> success: keep debit
-//      / failed: atomic refund -> finalize purchase record -> return
-//      standardized result
+//   idempotency check -> Inlomax pre-flight balance check -> atomic wallet
+//   debit -> create purchase record -> call provider (outside the DB
+//   transaction) -> success: keep debit / failed: atomic refund ->
+//   finalize purchase record -> return standardized result
 //
 // Guarantees:
 //   - Same idempotencyKey + user can never be charged twice (DB unique
@@ -27,6 +27,7 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 import Balance from "../models/Balance.js";
 import PurchaseSchema from "../models/PurchaseSchema.js";
+import { checkInlomaxSufficientFor } from "./inlomaxBalanceService.js";
 
 export class InsufficientFundsError extends Error {
   constructor(message = "Insufficient funds") {
@@ -115,6 +116,28 @@ export async function runPurchase({
     if (existing) {
       return toClientResult(existing, { idempotent: true });
     }
+  }
+
+  // ── 1b. Inlomax pre-flight balance check ─────────────────────────────
+  // Runs BEFORE the user's wallet is ever touched, for two reasons:
+  //  1. Avoids the debit -> provider-call -> refund churn for the common
+  //     "Inlomax is just low right now" case.
+  //  2. Guarantees the user only ever sees our own clean message here,
+  //     never Inlomax's raw API error — that raw-error leak is exactly
+  //     the bug this check exists to close.
+  // This check fails OPEN if it can't be completed (see
+  // inlomaxBalanceService.js) — a monitoring hiccup here must never be
+  // able to block every purchase on the platform.
+  const { sufficient } = await checkInlomaxSufficientFor(amount);
+  if (!sufficient) {
+    return {
+      httpStatus: 503,
+      body: {
+        status: "error",
+        message: "Service temporarily unavailable, please try again shortly",
+        code: "PROVIDER_UNAVAILABLE",
+      },
+    };
   }
 
   const reference = generateReference(referencePrefix);

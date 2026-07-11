@@ -736,3 +736,65 @@ export async function sendReceiptEmail({ to, firstName, purchase, pdfBuffer }) {
     });
   } catch (e) { console.error("[RECEIPT EMAIL]", e.message); }
 }
+
+export async function sendInlomaxLowBalanceEmail({ to, funds, amount }) {
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to,
+      subject: `🔴 Inlomax balance too low — fund needed`,
+      html: wrap(`
+        ${header("Admin Alert")}
+        <tr><td style="padding:40px;">
+          <div style="text-align:center;margin-bottom:24px;">
+            <div style="font-size:2.4rem;">🔴</div>
+            <h1 style="margin:8px 0 6px;font-size:1.35rem;color:#fff;font-weight:800;">
+              Inlomax balance too low for a purchase
+            </h1>
+            <p style="margin:0;color:#6B7394;font-size:0.9rem;line-height:1.65;">
+              A user tried to purchase airtime/data but Inlomax funds were
+              insufficient. The purchase was blocked BEFORE debiting the
+              user's wallet, and they saw a friendly "temporarily unavailable"
+              message — not a raw error. Please fund Inlomax when you can.
+            </p>
+          </div>
+          <table width="100%" style="border-collapse:collapse;margin-top:12px;">
+            <tr><td style="padding:8px 0;color:#6B7394;font-size:0.85rem;">Inlomax funds</td><td style="padding:8px 0;color:#e2e8f0;font-size:0.85rem;text-align:right;">${naira(funds)}</td></tr>
+            <tr><td style="padding:8px 0;color:#6B7394;font-size:0.85rem;">Attempted amount</td><td style="padding:8px 0;color:#e2e8f0;font-size:0.85rem;text-align:right;">${naira(amount)}</td></tr>
+          </table>
+          <p style="margin-top:16px;color:#6B7394;font-size:0.78rem;">Further low-balance alerts are limited to one every 10 minutes to avoid spamming your inbox.</p>
+        </td></tr>
+        ${footer()}
+      `),
+    });
+  } catch (e) { console.error("[INLOMAX LOW BALANCE EMAIL]", e.message); }
+}
+
+export async function sendInlomaxBalanceCheckFailedEmail({ to, raw }) {
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to,
+      subject: `⚠️ Inlomax balance check failed`,
+      html: wrap(`
+        ${header("Admin Alert")}
+        <tr><td style="padding:40px;">
+          <div style="text-align:center;margin-bottom:24px;">
+            <div style="font-size:2.4rem;">⚠️</div>
+            <h1 style="margin:8px 0 6px;font-size:1.35rem;color:#fff;font-weight:800;">
+              Couldn't check Inlomax balance
+            </h1>
+            <p style="margin:0;color:#6B7394;font-size:0.9rem;line-height:1.65;">
+              The pre-purchase balance check to Inlomax failed (network error
+              or bad response). Purchases are proceeding normally without this
+              safety check for now — individual purchases will still fail
+              and refund correctly if Inlomax truly can't fulfil them.
+            </p>
+          </div>
+          <pre style="margin-top:16px;padding:12px;background:#1a1d2e;border-radius:8px;color:#8b93b8;font-size:0.75rem;overflow-x:auto;">${JSON.stringify(raw, null, 2).slice(0, 1500)}</pre>
+        </td></tr>
+        ${footer()}
+      `),
+    });
+  } catch (e) { console.error("[INLOMAX BALANCE CHECK FAILED EMAIL]", e.message); }
+}
