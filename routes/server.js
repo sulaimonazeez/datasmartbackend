@@ -49,6 +49,7 @@ import analyticsRoutes from "./routes/analyticsRoutes.js";
 import adminAnalyticsRoutes from "./admin/analyticsAdminRoutes.js";
 import publicRoutes    from "./routes/publicRoutes.js";
 import giveawayRoutes  from "./routes/giveawayRoutes.js";
+import { inlomaxWebhook } from "../controllers/inlomaxWebhook.js";
 
 import "./models/ResellerAccount.js";
 import "./models/ResellerApiKey.js";
@@ -175,6 +176,7 @@ app.use("/api/admin/analytics", adminAnalyticsRoutes);
 app.use("/apis",              commissionRouter);
 app.use("/api/public",   publicRoutes);
 app.use("/api/giveaway", giveawayRoutes);
+app.post("/api/inlomax/webhook", express.json(), inlomaxWebhook);
 app.use(myRoute);
 app.use(adminRoute);
 
