@@ -8,6 +8,7 @@ import helmet       from "helmet";
 import cookieParser from "cookie-parser";
 //import autoPurchaseRoutes from "./routes/autoPurchaseRoutes.js";
 import electricityRoutes  from "./routes/electricityRoutes.js";
+import examRoutes from "./routes/examRoutes.js";
 
 // express-mongo-sanitize is incompatible with Express 5 (req.query is a
 // read-only getter in Express 5 and cannot be reassigned). We sanitize
@@ -170,6 +171,7 @@ app.use("/api/admin/notifications", notificationCampaignRoutes);
 app.use("/api/cron/notifications",  cronNotificationRoutes);
 app.use("/api/preferences",         userPreferencesRoutes);
 app.use("/api/admin/referrals", adminReferralRoutes);
+app.use("/api/exam", examRoutes);
 app.use("/api/security", securityRoutes);
 app.use("/api/admin/security", adminSecurityRoutes);
 app.use("/api/analytics", analyticsRoutes);
