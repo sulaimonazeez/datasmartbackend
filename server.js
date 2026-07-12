@@ -57,6 +57,7 @@ import adminAnalyticsRoutes from "./admin/analyticsAdminRoutes.js";
 import publicRoutes    from "./routes/publicRoutes.js";
 import giveawayRoutes  from "./routes/giveawayRoutes.js";
 import pushRoutes      from "./routes/pushRoutes.js";
+import cardRouter from "./routes/virtualCardRoutes.js";
 import { inlomaxWebhook } from "./controllers/inlomaxWebhook.js";
 
 import "./models/ResellerAccount.js";
@@ -66,6 +67,7 @@ import "./models/ResellerAuditLog.js";
 import "./models/ResellerWalletFunding.js";
 import "./models/GiveawayCampaign.js";
 import "./models/GiveawayClaim.js";
+import "./models/VirtualCard.js";
 import "./models/PushSubscription.js";
 import { autoRegisterModels } from "./utils/autoRegisterModels.js";
 import { runAutoPurchase }    from "./cron/autoPurchaseCron.js";
@@ -130,8 +132,8 @@ app.use((req, res, next) => {
   }
 });
 
-app.use(express.json({ limit: "1mb" }));
-app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(express.json({ limit: "8mb" }));
+app.use(express.urlencoded({ extended: true, limit: "8mb" }));
 
 // ── NoSQL injection sanitisation ─────────────────────────────
 app.use(mongoSanitizeMiddleware);
@@ -185,6 +187,7 @@ app.use("/apis",              commissionRouter);
 app.use("/api/public",   publicRoutes);
 app.use("/api/giveaway", giveawayRoutes);
 app.use("/api/push",     pushRoutes);
+app.use("/api/cards", cardRouter);
 app.post("/api/inlomax/webhook", express.json(), inlomaxWebhook);
 //app.use("/api/auto-purchase", autoPurchaseRoutes);
 app.use("/api/electricity",   electricityRoutes);
