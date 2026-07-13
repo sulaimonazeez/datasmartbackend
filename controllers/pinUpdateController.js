@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import pinSchemas from "../models/PinModel.js";
-import { sendPinLockedEmail } from "../services/emailService.js";
+import { sendPinLocked } from "../services/email/EmailService.js";
 
 const MAX_FAILED_ATTEMPTS = 3;
 
@@ -46,7 +46,7 @@ export const PinUpdate = async (req, res) => {
         record.lockedAt = new Date();
         await record.save();
 
-        sendPinLockedEmail({
+        sendPinLocked({
           to: req.user.email,
           firstName: req.user.firstName,
         }).catch((err) =>

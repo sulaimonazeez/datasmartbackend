@@ -2,7 +2,7 @@ import User       from "../models/UserDb.js";
 import bcrypt     from "bcryptjs";
 import { validationResult } from "express-validator";
 import Balance    from "../models/Balance.js";
-import { sendWelcomeEmail } from "../services/emailService.js";
+import { sendWelcomeEmail } from "../services/email/EmailService.js";
 
 // Referral model + ReferralTransaction imported dynamically only when
 // a ref code is present, keeping the hot path free of unnecessary imports.

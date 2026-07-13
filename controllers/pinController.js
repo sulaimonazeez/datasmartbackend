@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import pinSchemas from "../models/PinModel.js";
 import PinVerificationToken from "../models/PinVerificationToken.js";
-import { sendPinLockedEmail } from "../services/emailService.js";
+import { sendPinLocked } from "../services/email/EmailService.js";
 
 const PIN_TOKEN_TTL_MS = 90 * 1000;
 
@@ -45,7 +45,7 @@ export const verifyController = async (req, res) => {
         record.lockedAt = new Date();
         await record.save();
 
-        sendPinLockedEmail({ to: req.user.email, firstName: req.user.firstName }).catch((err) =>
+        sendPinLocked({ to: req.user.email, firstName: req.user.firstName }).catch((err) =>
           console.error("[PIN] Failed to send lock notification email:", err.message)
         );
 

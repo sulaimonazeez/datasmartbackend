@@ -2,7 +2,7 @@ import crypto from "crypto";
 import WalletFunding from "../models/WalletFunding.js";
 import Balance from "../models/Balance.js";
 import User from "../models/UserDb.js";
-import { sendWalletFundedEmail } from "../services/emailService.js";
+import { sendWalletFunded } from "../services/email/EmailService.js";
 import { forwardDepositToInlomax } from "../services/payvesselTransferService.js";
 
 const ALLOWED_IPS = ["3.255.23.38", "162.246.254.36"];
@@ -99,7 +99,7 @@ export const payvesselWebhook = async (req, res) => {
     );
 
     // STEP 11: Send wallet funded email (non-blocking — never delay the webhook response)
-    sendWalletFundedEmail({
+    sendWalletFunded({
       to:          email,
       firstName:   user.firstName,
       amount,

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import User from "../models/UserDb.js";
 import OtpToken from "../models/OtpToken.js";
-import { sendOtpEmail } from "../services/emailService.js";
+import { sendOTP } from "../services/email/EmailService.js";
 import { notifyPasswordChanged } from "../services/securityService.js";
 
 // ── Check Auth ────────────────────────────────────────────────
@@ -54,7 +54,7 @@ export const forgotPassword = async (req, res) => {
     const hashedOtp = await bcrypt.hash(otp, 10);
 
     await OtpToken.create({ user: user._id, otp: hashedOtp, expiresAt });
-    await sendOtpEmail({ to: user.email, firstName: user.firstName, otp });
+    await sendOTP({ to: user.email, firstName: user.firstName, otp });
 
     res.status(200).json({ message: "If that email exists, an OTP has been sent." });
   } catch (err) {

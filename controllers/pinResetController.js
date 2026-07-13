@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import pinSchemas from "../models/PinModel.js";
 import PinResetToken from "../models/PinResetToken.js";
-import { sendPinResetOtpEmail, sendPinResetSuccessEmail } from "../services/emailService.js";
+import { sendPinResetOtp, sendPinResetSuccess } from "../services/email/EmailService.js";
 
 // ── POST /api/pin/reset/request ──────────────────────────────────────
 export const requestPinReset = async (req, res) => {
@@ -28,7 +28,7 @@ export const requestPinReset = async (req, res) => {
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
     });
 
-    await sendPinResetOtpEmail({ to: req.user.email, firstName: req.user.firstName, otp });
+    await sendPinResetOtp({ to: req.user.email, firstName: req.user.firstName, otp });
 
     return res.status(200).json({ message: "A code has been sent to your registered email." });
   } catch (err) {
@@ -88,7 +88,7 @@ export const confirmPinResetAndSetNewPin = async (req, res) => {
 
     await PinResetToken.deleteMany({ user: req.user.id });
 
-    sendPinResetSuccessEmail({ to: req.user.email, firstName: req.user.firstName }).catch((err) =>
+    sendPinResetSuccess({ to: req.user.email, firstName: req.user.firstName }).catch((err) =>
       console.error("[PIN] Failed to send reset-success email:", err.message)
     );
 

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { validationResult } from "express-validator";
 import Referral from "../models/Referral.js";
-import { sendWelcomeEmail } from "../services/emailService.js";
+import { sendWelcomeEmail } from "../services/email/EmailService.js";
 
 export const userCreate = async (req, res) => {
   const { firstName, lastName, email, phoneNumber, password, ref } = req.body;

@@ -14,7 +14,8 @@
 //      and emails it as an attachment via Resend. Never throws.
 
 import PDFDocument from "pdfkit";
-import { sendReceiptEmail, naira, fmtDate } from "./emailService.js";
+import { sendTransactionReceipt } from "./email/EmailService.js";
+import { naira, fmtDate } from "./emailService.js";
 
 const SERVICE_LABELS = {
   data: "Data Bundle",
@@ -123,7 +124,7 @@ export async function emailReceiptIfSuccessful({ purchase, user }) {
     if (purchase.status !== "success") return;
 
     const pdfBuffer = await generateReceiptPdfBuffer({ purchase, user });
-    await sendReceiptEmail({
+    await sendTransactionReceipt({
       to: user.email,
       firstName: user.firstName,
       purchase,

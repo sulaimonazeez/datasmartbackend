@@ -2,7 +2,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/UserDb.js";
 import OTP from "../models/OTP.js";
-import { sendOtpEmail } from "../services/emailService.js";
+import { sendOTP } from "../services/email/EmailService.js";
 
 // ── POST /api/auth/forgot-password ───────────────────────────
 // Sends OTP to user's email
@@ -38,7 +38,7 @@ export const forgotPassword = async (req, res) => {
     });
 
     // Send email
-    await sendOtpEmail({
+    await sendOTP({
       to: email,
       firstName: user.firstName,
       otp,
