@@ -29,16 +29,9 @@ async function sendSecure(opts) {
 
 async function sendTransactional(opts) {
   try {
-    await sendViaBrevo(opts);
+    await sendViaResend(opts);
   } catch (err) {
-    console.error(`[EMAIL] Brevo failed for ${opts.to}:`, err.message);
-    // Fallback to Resend if Brevo fails
-    try {
-      console.log(`[EMAIL] Falling back to Resend for ${opts.to}`);
-      await sendViaResend(opts);
-    } catch (fallbackErr) {
-      console.error(`[EMAIL] Resend fallback also failed for ${opts.to}:`, fallbackErr.message);
-    }
+    console.error(`[EMAIL] Failed for ${opts.to}:`, err.message);
   }
 }
 

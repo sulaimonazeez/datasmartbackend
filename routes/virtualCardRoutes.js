@@ -19,7 +19,6 @@ const cardRouter = express.Router();
 const createCardLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
   max: 3,
-  keyGenerator: (req) => req.user?.id || req.ip,
   message: { message: "Too many card creation attempts. Try again tomorrow." },
 });
 
