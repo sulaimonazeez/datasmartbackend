@@ -58,6 +58,7 @@ import publicRoutes    from "./routes/publicRoutes.js";
 import giveawayRoutes  from "./routes/giveawayRoutes.js";
 import pushRoutes      from "./routes/pushRoutes.js";
 import cardRouter from "./routes/virtualCardRoutes.js";
+import { globalErrorHandler } from "./services/shared/globalErrorHandler.js";
 import { inlomaxWebhook } from "./controllers/inlomaxWebhook.js";
 
 import "./models/ResellerAccount.js";
@@ -197,11 +198,8 @@ app.use(adminRoute);
 app.use((req, res) => res.status(404).json({ message: "Route not found." }));
 
 app.use(Sentry.expressErrorHandler());
-app.use((err, req, res, next) => {
-  console.error("[ERROR]", err.message);
-  if (err.message?.includes("CORS")) return res.status(403).json({ message: "Not allowed by CORS." });
-  res.status(err.status || 500).json({ message: err.message || "Internal Server Error" });
-});
+app.use(globalErrorHandler);
+
 
 const PORT   = process.env.PORT || 5000;
 const server = app.listen(PORT, () => console.log(`✅ PayStar running on port ${PORT}`));
