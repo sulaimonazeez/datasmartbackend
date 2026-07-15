@@ -41,7 +41,15 @@ export const AirtimePurchase = async (req, res) => {
       referencePrefix: `airtime-${serviceId}`,
       providerCall: () => purchaseAirtime(serviceId, phoneNumber, amount),
       onSuccess: (purchaseDoc) => {
-        processStreakUpdate(req.user.id, Number(amount)).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
+        const streakResult = await processStreakUpdate(req.user.id, Number(amount)).catch((err) => {
+          console.error("[streak] processStreakUpdate failed:", err.message);
+          return null;
+        });
+        if (streakResult && result.body?.data) {
+          result.body.data.streakDay      = streakResult.streakDay;
+          result.body.data.streakComplete = streakResult.streakComplete;
+          result.body.data.pendingRewards = streakResult.pendingRewards;
+        }
 
         processSuccessfulPurchase({
           userId: req.user.id,

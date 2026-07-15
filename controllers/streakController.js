@@ -82,8 +82,16 @@ export async function processStreakUpdate(userId, amount) {
     }
 
     await streak.save();
+
+    // Return streak info so purchase controllers can include it in response
+    return {
+      streakDay:     streak.current_streak,
+      streakComplete: streak.current_streak === 0 && streak.pending_rewards > 0,
+      pendingRewards: streak.pending_rewards,
+    };
   } catch (err) {
     logger.error("streak.processUpdate", err);
+    return null;
   }
 }
 
