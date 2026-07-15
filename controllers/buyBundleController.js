@@ -35,7 +35,7 @@ export const BuyBundle = async (req, res) => {
       idempotencyKey,
       referencePrefix: `data-${serviceId}`,
       providerCall: () => purchaseData(serviceId, phoneNumber),
-      onSuccess: (purchaseDoc) => {
+      onSuccess: async (purchaseDoc) => {
         // Streak update — capture result to include in response
         const streakResult = await processStreakUpdate(req.user.id, Number(plan.amount)).catch((err) => {
           console.error("[streak] processStreakUpdate failed:", err.message);
