@@ -1,3 +1,4 @@
+import { processStreakUpdate } from "./streakController.js";
 // controllers/electricityController.js
 import crypto from "crypto";
 import { runPurchase } from "../services/transactionEngine.js";
@@ -50,6 +51,8 @@ export const ElectricityPayment = async (req, res) => {
       referencePrefix: `electricity-${discoEntry.code}`,
       providerCall: () => payElectricity(discoEntry.serviceID, meterNum, Number(meterType), numericAmount, requestId),
       onSuccess: (purchaseDoc) => {
+        processStreakUpdate(req.user.id, numericAmount).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
+
         processSuccessfulPurchase({
           userId: req.user.id,
           amount: numericAmount,

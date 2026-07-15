@@ -1,3 +1,4 @@
+import { processStreakUpdate } from "./streakController.js";
 import { validationResult } from "express-validator";
 import { runPurchase } from "../services/transactionEngine.js";
 import { purchaseAirtime } from "../services/processAirtime.js";
@@ -40,6 +41,8 @@ export const AirtimePurchase = async (req, res) => {
       referencePrefix: `airtime-${serviceId}`,
       providerCall: () => purchaseAirtime(serviceId, phoneNumber, amount),
       onSuccess: (purchaseDoc) => {
+        processStreakUpdate(req.user.id, Number(amount)).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
+
         processSuccessfulPurchase({
           userId: req.user.id,
           amount: Number(amount),

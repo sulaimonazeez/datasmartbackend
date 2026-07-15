@@ -1,3 +1,4 @@
+import { processStreakUpdate } from "./streakController.js";
 import CablePlan from "../models/CablePlan.js";
 import { runPurchase } from "../services/transactionEngine.js";
 import { purchaseCable } from "../services/processCable.js";
@@ -35,6 +36,8 @@ export const CablePayment = async (req, res) => {
       referencePrefix: `cable-${serviceID}`,
       providerCall: () => purchaseCable(serviceID, cardNumber),
       onSuccess: (purchaseDoc) => {
+        processStreakUpdate(req.user.id, Number(plan.amount)).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
+
         processSuccessfulPurchase({
           userId: req.user.id,
           amount: Number(plan.amount),

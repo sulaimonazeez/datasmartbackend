@@ -1,3 +1,4 @@
+import { processStreakUpdate } from "./streakController.js";
 import { validationResult } from "express-validator";
 import { runPurchase } from "../services/transactionEngine.js";
 import { purchaseData } from "../services/processData.js";
@@ -35,6 +36,8 @@ export const BuyBundle = async (req, res) => {
       referencePrefix: `data-${serviceId}`,
       providerCall: () => purchaseData(serviceId, phoneNumber),
       onSuccess: (purchaseDoc) => {
+        processStreakUpdate(req.user.id, Number(plan.amount)).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
+
         processSuccessfulPurchase({
           userId: req.user.id,
           amount: Number(plan.amount),
