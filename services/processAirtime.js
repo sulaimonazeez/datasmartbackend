@@ -1,13 +1,18 @@
 // services/processAirtime.js
 import axios from "axios";
+import { throwClassified } from "./providerErrors.js";
 
 /**
  * Calls the Inlomax airtime API and returns a normalized result shape that
  * the transaction engine understands: { status, message, providerReference, raw }.
- * Only throws for genuine transport-level failures (network error, timeout,
- * non-2xx HTTP); business-level success/pending/failed is always returned,
- * never thrown, so callers can branch on it explicitly instead of relying
- * on try/catch control flow for normal outcomes.
+ *
+ * Throws ProviderUnknownError for transport-level uncertainty (timeout,
+ * connection reset, DNS failure, 5xx) — transactionEngine.js must NEVER
+ * refund on this, since the provider may have already processed the
+ * request before we lost the response.
+ *
+ * Throws a plain Error only when Inlomax's server actually responded and
+ * explicitly rejected the request (4xx) — a case we're certain about.
  */
 export const purchaseAirtime = async (serviceID, phoneNumber, amount) => {
   let response;
@@ -25,10 +30,7 @@ export const purchaseAirtime = async (serviceID, phoneNumber, amount) => {
     );
   } catch (error) {
     console.error("❌ Error purchasing airtime:", error.response?.data || error.message);
-    // Transport-level failure (network down, timeout, DNS, 5xx with no
-    // usable body). The caller (transaction engine) treats any thrown
-    // error here as "failed" and refunds automatically.
-    throw new Error(error.response?.data?.message || error.message || "Airtime purchase failed");
+    throwClassified(error, "Airtime purchase failed");
   }
 
   const data = response.data;

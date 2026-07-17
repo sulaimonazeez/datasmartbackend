@@ -1,17 +1,15 @@
 // services/processCable.js
 import axios from "axios";
+import { throwClassified } from "./providerErrors.js";
 
 /**
  * Calls the Inlomax cable subscription API and returns a normalized result
  * shape that the transaction engine understands:
  * { status, message, providerReference, raw }.
  *
- * Previously this call lived inline in cablePaymentControllers.js with the
- * API token hardcoded directly in source ("Token 3bfi9t7sg..."). Moved here
- * to match the airtime/data services and to read the token from
- * INLOMAX_API_KEY like everything else does — a hardcoded secret in source
- * is a real exposure risk (visible to anyone with repo access, picked up by
- * secret scanners, can't be rotated without a code change).
+ * Throws ProviderUnknownError for transport-level uncertainty (timeout,
+ * connection reset, DNS failure, 5xx) — transactionEngine.js must NEVER
+ * refund on this.
  */
 export const purchaseCable = async (serviceID, iucNum) => {
   let response;
@@ -29,7 +27,7 @@ export const purchaseCable = async (serviceID, iucNum) => {
     );
   } catch (error) {
     console.error("❌ Error purchasing cable subscription:", error.response?.data || error.message);
-    throw new Error(error.response?.data?.message || error.message || "Cable subscription failed");
+    throwClassified(error, "Cable subscription failed");
   }
 
   const data = response.data;

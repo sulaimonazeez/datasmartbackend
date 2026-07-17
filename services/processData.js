@@ -1,11 +1,15 @@
 // services/processData.js
 import axios from "axios";
+import { throwClassified } from "./providerErrors.js";
 
 /**
  * Calls the Inlomax data API and returns a normalized result shape that the
  * transaction engine understands: { status, message, providerReference, raw }.
- * Only throws for genuine transport-level failures; business-level
- * success/pending/failed is always returned, never thrown.
+ *
+ * Throws ProviderUnknownError for transport-level uncertainty (timeout,
+ * connection reset, 5xx) — never business failure.
+ * Throws a plain Error only when Inlomax's server actually responded and
+ * explicitly rejected the request (4xx) — a case we're certain about.
  */
 export const purchaseData = async (serviceID, phoneNumber) => {
   let response;
@@ -23,7 +27,7 @@ export const purchaseData = async (serviceID, phoneNumber) => {
     );
   } catch (error) {
     console.error("❌ Error purchasing data:", error.response?.data || error.message);
-    throw new Error(error.response?.data?.message || error.message || "Data purchase failed");
+    throwClassified(error, "Data purchase failed");
   }
 
   const data = response.data;
@@ -34,7 +38,7 @@ export const purchaseData = async (serviceID, phoneNumber) => {
   if (rawStatus === "success") status = "success";
   else if (rawStatus === "pending" || rawStatus === "processing") status = "pending";
   else if (rawStatus === "failed" || rawStatus === "error" || !data) status = "failed";
-  else status = "success"; // unrecognized-but-present status, assume provider's default success shape
+  else status = "success";
 
   return {
     status,

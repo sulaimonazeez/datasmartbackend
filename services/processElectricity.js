@@ -1,5 +1,6 @@
 // services/processElectricity.js
 import axios from "axios";
+import { throwClassified } from "./providerErrors.js";
 
 const HEADERS = {
   Authorization: `Token ${process.env.INLOMAX_API_KEY}`,
@@ -9,7 +10,7 @@ const HEADERS = {
 /**
  * Verifies a meter number against Inlomax and returns the customer name.
  * Not part of the transaction engine — this is a pre-payment lookup, no
- * money moves here.
+ * money moves here, so a plain Error is always safe (nothing to refund).
  */
 export const verifyMeter = async (serviceID, meterNum, meterType) => {
   let response;
@@ -42,6 +43,10 @@ export const verifyMeter = async (serviceID, meterNum, meterType) => {
  * Calls the Inlomax electricity payment API and returns a normalized
  * result shape that the transaction engine understands:
  * { status, message, providerReference, raw }.
+ *
+ * Throws ProviderUnknownError for transport-level uncertainty (timeout,
+ * connection reset, DNS failure, 5xx) — transactionEngine.js must NEVER
+ * refund on this.
  */
 export const payElectricity = async (serviceID, meterNum, meterType, amount, requestId) => {
   let response;
@@ -53,7 +58,7 @@ export const payElectricity = async (serviceID, meterNum, meterType, amount, req
     );
   } catch (error) {
     console.error("❌ Error paying electricity bill:", error.response?.data || error.message);
-    throw new Error(error.response?.data?.message || error.message || "Electricity payment failed");
+    throwClassified(error, "Electricity payment failed");
   }
 
   const data = response.data;
@@ -69,8 +74,6 @@ export const payElectricity = async (serviceID, meterNum, meterType, amount, req
     status,
     message: data?.message || (status === "success" ? "Electricity payment successful" : "Electricity payment failed"),
     providerReference: data?.data?.reference,
-    // Stash the token + customerName here — the controller's onSuccess
-    // needs these for the receipt and the client response.
     raw: data,
   };
 };

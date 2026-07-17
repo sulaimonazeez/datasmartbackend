@@ -28,6 +28,7 @@ import crypto from "crypto";
 import Balance from "../models/Balance.js";
 import PurchaseSchema from "../models/PurchaseSchema.js";
 import { checkInlomaxSufficientFor } from "./inlomaxBalanceService.js";
+import { ProviderUnknownError } from "./providerErrors.js";
 
 export class InsufficientFundsError extends Error {
   constructor(message = "Insufficient funds") {
@@ -223,14 +224,17 @@ export async function runPurchase({
     providerReference = result?.providerReference || reference;
     responseData = result?.raw || {};
   } catch (err) {
-    // Network error, timeout, provider 5xx, malformed response — any
-    // exception from the provider call is treated as a failure, never
-    // as success. This is what was missing before: a thrown error used
-    // to skip straight past the refund logic entirely.
-    finalStatus = "failed";
-    message = err.message || "Provider error";
-    providerReference = reference;
-    responseData = { error: err.message };
+    if (err.code === "PROVIDER_UNKNOWN") {
+      finalStatus = "processing";
+      message = "Transaction is being confirmed";
+      providerReference = reference;
+      responseData = { error: err.message, note: "provider response unknown, pending reconciliation" };
+    } else {
+      finalStatus = "failed";
+      message = err.message || "Provider error";
+      providerReference = reference;
+      responseData = { error: err.message };
+    }
   }
 
   // ── 4. Refund automatically on failure ───────────────────────────────
@@ -243,6 +247,8 @@ export async function runPurchase({
     );
     newBalance = refunded?.balance;
   } else {
+    // success, pending, or processing (unknown outcome) — wallet stays
+    // debited and untouched. Reconciliation cron owns resolving "processing".
     const current = await Balance.findOne({ user: userId });
     newBalance = current?.balance;
   }
