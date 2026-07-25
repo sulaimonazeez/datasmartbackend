@@ -68,7 +68,7 @@ export async function getInlomaxBalance() {
           Authorization: `Token ${process.env.INLOMAX_API_KEY}`,
           "Content-Type": "application/json",
         },
-        timeout: 8000, // short — this sits in front of a user-facing purchase request
+        timeout: 2000, // short — this sits in front of a user-facing purchase request
       });
       const funds = Number(response.data?.data?.funds);
       if (!Number.isFinite(funds)) {
