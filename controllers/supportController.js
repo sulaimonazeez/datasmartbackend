@@ -13,8 +13,8 @@ export async function sendSupportMessage(req, res) {
     }
 
     const email = req.user?.email || userEmail || null;
-    const name  = req.user?.firstName || req.user?.fullname || userName || null;
-    const phone = req.user?.phone || userPhone || null;
+    const name  = `${req.user?.firstName || ""} ${req.user?.lastName || ""}`.trim() || userName || null;
+    const phone = req.user?.phoneNumber || userPhone || null;
 
     await sendSupportMessageEmail({
       message: message.trim(),
