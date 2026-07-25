@@ -30,6 +30,7 @@ export const VerifyNameController = async (req, res) => {
     }
 
     // Call Inlomax API
+    const __t0 = Date.now();
     const response = await axios.post(
       "https://inlomax.com/api/validatecable",
       {
@@ -44,7 +45,8 @@ export const VerifyNameController = async (req, res) => {
       }
     );
 
-    console.log("Response:", response.data?.data?.customerName);
+    console.log("INLOMAX TOOK", Date.now() - __t0, "ms");
+    console.log("FULL INLOMAX RESPONSE:", JSON.stringify(response.data));
 
     return res.json({
       success: true,

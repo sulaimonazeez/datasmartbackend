@@ -13,7 +13,7 @@ const PurchaseSchema = new mongoose.Schema(
     serviceType: {
       type: String,
       required: true,
-      enum: ["data", "airtime", "cable", "electricity"],
+      enum: ["data", "airtime", "cable", "electricity", "exam"],
     },
 
     status: {

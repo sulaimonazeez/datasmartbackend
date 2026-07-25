@@ -898,3 +898,66 @@ export async function sendPinResetSuccessEmail({ to, firstName }) {
     });
   } catch (e) { console.error("[PIN RESET SUCCESS EMAIL]", e.message); }
 }
+
+// ═══════════════════════════════════════════════════════════
+// 5. SUPPORT QUICK MESSAGE  —  sent when a user submits the
+//    "Send a Quick Message" box on the mobile Support screen
+// ═══════════════════════════════════════════════════════════
+
+const SUPPORT_ALERT_EMAIL = process.env.SUPPORT_ALERT_EMAIL || "olaniyisulaimon221@gmail.com";
+
+export async function sendSupportMessageEmail({ message, userEmail, userName, userPhone }) {
+  const date = fmtDate();
+
+  await resend.emails.send({
+    from: FROM,
+    to: SUPPORT_ALERT_EMAIL,
+    replyTo: userEmail || undefined,
+    subject: `📩 New Support Message${userName ? ` from ${userName}` : ""}`,
+    html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/></head>
+<body style="margin:0;padding:0;background:#f4f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f8;padding:32px 16px;">
+  <tr><td align="center">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.1);">
+      <tr><td style="background:linear-gradient(135deg,#F0A500,#FFD166);padding:28px 32px;text-align:center;">
+        <h1 style="margin:0;font-size:1.4rem;font-weight:900;color:#000;">📩 Support Message</h1>
+        <p style="margin:6px 0 0;color:rgba(0,0,0,.6);font-size:0.85rem;font-weight:600;">Submitted via the PayStar mobile app</p>
+      </td></tr>
+      <tr><td style="padding:28px 32px;">
+
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:10px;">From</div>
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:10px 0;margin-bottom:20px;">
+          <tr>
+            <td style="background:#f9f9fb;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:0.7rem;color:#9ca3af;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">Email</div>
+              <div style="font-size:0.92rem;font-weight:700;color:#111;">${userEmail || "Not signed in / not provided"}</div>
+            </td>
+            <td style="background:#f9f9fb;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:0.7rem;color:#9ca3af;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">Phone</div>
+              <div style="font-size:0.92rem;font-weight:700;color:#111;">${userPhone || "Not provided"}</div>
+            </td>
+          </tr>
+        </table>
+
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:8px;">Message</div>
+        <div style="background:#f9f9fb;border-left:3px solid #F0A500;border-radius:0 10px 10px 0;padding:16px;color:#374151;font-size:0.92rem;line-height:1.7;white-space:pre-wrap;">${message}</div>
+
+        <div style="margin-top:20px;font-size:0.78rem;color:#9ca3af;">Received: ${date}</div>
+
+        ${userEmail ? `
+        <div style="margin-top:24px;">
+          <a href="mailto:${userEmail}"
+            style="display:inline-block;background:linear-gradient(135deg,#F0A500,#FFD166);color:#000;font-weight:800;font-size:0.9rem;text-decoration:none;padding:12px 24px;border-radius:10px;">
+            ✉️ Reply to ${userEmail}
+          </a>
+        </div>` : ""}
+      </td></tr>
+    </table>
+  </td></tr>
+  </table>
+</body>
+</html>`,
+  });
+}

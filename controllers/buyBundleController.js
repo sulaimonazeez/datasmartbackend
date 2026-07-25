@@ -6,6 +6,7 @@ import DataPlan from "../models/DataPlan.js";
 import { processSuccessfulPurchase } from "../services/referralService.js";
 import { flagSuspiciousTransaction } from "../services/securityService.js";
 import { emailReceiptIfSuccessful } from "../services/receiptService.js";
+import { resolveDiscount, recordRedemption, CouponValidationError } from "../services/couponService.js";
 
 export const BuyBundle = async (req, res) => {
   try {
@@ -24,12 +25,39 @@ export const BuyBundle = async (req, res) => {
       return res.status(404).json({ status: "error", message: "Plan not found" });
     }
 
+    const { couponCode } = req.body;
+    let finalAmount = plan.amount;
+    let discountInfo = null;
+
+    if (couponCode) {
+      try {
+        const resolved = await resolveDiscount({
+          userId: req.user.id,
+          couponCode,
+          serviceType: "data",
+          amount: finalAmount,
+        });
+        finalAmount = resolved.finalAmount;
+        discountInfo = {
+          couponId: resolved.coupon._id,
+          discountApplied: resolved.discountApplied,
+          originalAmount: resolved.originalAmount,
+          finalAmount: resolved.finalAmount,
+        };
+      } catch (err) {
+        if (err instanceof CouponValidationError) {
+          return res.status(err.httpStatus).json({ status: "error", message: err.message, code: err.code });
+        }
+        throw err;
+      }
+    }
+
     const idempotencyKey = req.headers["idempotency-key"] || req.body.idempotencyKey || undefined;
 
     const result = await runPurchase({
       userId: req.user.id,
       serviceType: "data",
-      amount: plan.amount,
+      amount: finalAmount,
       phone: phoneNumber,
       planId: String(serviceId),
       idempotencyKey,
@@ -52,6 +80,17 @@ export const BuyBundle = async (req, res) => {
           amount: Number(plan.amount),
           purchaseId: purchaseDoc._id,
         }).catch((err) => console.error("[referral] processSuccessfulPurchase failed:", err.message));
+
+        if (discountInfo) {
+          recordRedemption({
+            couponId: discountInfo.couponId,
+            userId: req.user.id,
+            purchaseId: purchaseDoc._id,
+            discountApplied: discountInfo.discountApplied,
+            originalAmount: discountInfo.originalAmount,
+            finalAmount: discountInfo.finalAmount,
+          }).catch((err) => console.error("[coupon] recordRedemption failed:", err.message));
+        }
 
         flagSuspiciousTransaction({
           userId: req.user.id,

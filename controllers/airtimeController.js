@@ -5,6 +5,7 @@ import { purchaseAirtime } from "../services/processAirtime.js";
 import { processSuccessfulPurchase } from "../services/referralService.js";
 import { flagSuspiciousTransaction } from "../services/securityService.js";
 import { emailReceiptIfSuccessful } from "../services/receiptService.js";
+import { resolveDiscount, recordRedemption, CouponValidationError } from "../services/couponService.js";
 
 const NETWORK_SERVICE_IDS = { mtn: 1, airtel: 2, glo: 3 };
 
@@ -25,6 +26,33 @@ export const AirtimePurchase = async (req, res) => {
       return res.status(400).json({ status: "error", message: "Unsupported network" });
     }
 
+    const { couponCode } = req.body;
+    let finalAmount = Number(amount);
+    let discountInfo = null;
+
+    if (couponCode) {
+      try {
+        const resolved = await resolveDiscount({
+          userId: req.user.id,
+          couponCode,
+          serviceType: "airtime",
+          amount: Number(amount),
+        });
+        finalAmount = resolved.finalAmount;
+        discountInfo = {
+          couponId: resolved.coupon._id,
+          discountApplied: resolved.discountApplied,
+          originalAmount: resolved.originalAmount,
+          finalAmount: resolved.finalAmount,
+        };
+      } catch (err) {
+        if (err instanceof CouponValidationError) {
+          return res.status(err.httpStatus).json({ status: "error", message: err.message, code: err.code });
+        }
+        throw err;
+      }
+    }
+
     // Idempotency key: client should send one per purchase attempt via the
     // Idempotency-Key header (falls back to body field for older clients).
     // Without one, duplicate-protection still works for everything except
@@ -34,12 +62,12 @@ export const AirtimePurchase = async (req, res) => {
     const result = await runPurchase({
       userId: req.user.id,
       serviceType: "airtime",
-      amount,
+      amount: finalAmount,
       phone: phoneNumber,
       planId: String(serviceId),
       idempotencyKey,
       referencePrefix: `airtime-${serviceId}`,
-      providerCall: () => purchaseAirtime(serviceId, phoneNumber, amount),
+      providerCall: () => purchaseAirtime(serviceId, phoneNumber, finalAmount),
       onSuccess: async (purchaseDoc) => {
         const streakResult = await processStreakUpdate(req.user.id, Number(amount)).catch((err) => {
           console.error("[streak] processStreakUpdate failed:", err.message);
@@ -56,6 +84,17 @@ export const AirtimePurchase = async (req, res) => {
           amount: Number(amount),
           purchaseId: purchaseDoc._id,
         }).catch((err) => console.error("[referral] processSuccessfulPurchase failed:", err.message));
+
+          if (discountInfo) {
+            recordRedemption({
+              couponId: discountInfo.couponId,
+              userId: req.user.id,
+              purchaseId: purchaseDoc._id,
+              discountApplied: discountInfo.discountApplied,
+              originalAmount: discountInfo.originalAmount,
+              finalAmount: discountInfo.finalAmount,
+            }).catch((err) => console.error("[coupon] recordRedemption failed:", err.message));
+          }
 
         flagSuspiciousTransaction({
           userId: req.user.id,

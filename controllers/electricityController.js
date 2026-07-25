@@ -7,6 +7,7 @@ import { getDiscoByCode } from "../config/electricityDiscos.js";
 import { processSuccessfulPurchase } from "../services/referralService.js";
 import { flagSuspiciousTransaction } from "../services/securityService.js";
 import { emailReceiptIfSuccessful } from "../services/receiptService.js";
+import { resolveDiscount, recordRedemption, CouponValidationError } from "../services/couponService.js";
 
 const MIN_AMOUNT = 500;
 const MAX_AMOUNT = 100_000;
@@ -38,18 +39,45 @@ export const ElectricityPayment = async (req, res) => {
       return res.status(400).json({ status: "error", message: "Unknown disco" });
     }
 
+    const { couponCode } = req.body;
+    let finalAmount = numericAmount;
+    let discountInfo = null;
+
+    if (couponCode) {
+      try {
+        const resolved = await resolveDiscount({
+          userId: req.user.id,
+          couponCode,
+          serviceType: "electricity",
+          amount: numericAmount,
+        });
+        finalAmount = resolved.finalAmount;
+        discountInfo = {
+          couponId: resolved.coupon._id,
+          discountApplied: resolved.discountApplied,
+          originalAmount: resolved.originalAmount,
+          finalAmount: resolved.finalAmount,
+        };
+      } catch (err) {
+        if (err instanceof CouponValidationError) {
+          return res.status(err.httpStatus).json({ status: "error", message: err.message, code: err.code });
+        }
+        throw err;
+      }
+    }
+
     const idempotencyKey = req.headers["idempotency-key"] || req.body.idempotencyKey || undefined;
     const requestId = crypto.randomUUID();
 
     const result = await runPurchase({
       userId: req.user.id,
       serviceType: "electricity",
-      amount: numericAmount,
+      amount: finalAmount,
       phone: meterNum, // reusing the engine's generic "phone" field for the meter number
       planId: String(discoEntry.serviceID),
       idempotencyKey,
       referencePrefix: `electricity-${discoEntry.code}`,
-      providerCall: () => payElectricity(discoEntry.serviceID, meterNum, Number(meterType), numericAmount, requestId),
+      providerCall: () => payElectricity(discoEntry.serviceID, meterNum, Number(meterType), finalAmount, requestId),
       onSuccess: (purchaseDoc) => {
         processStreakUpdate(req.user.id, numericAmount).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
 
@@ -58,6 +86,17 @@ export const ElectricityPayment = async (req, res) => {
           amount: numericAmount,
           purchaseId: purchaseDoc._id,
         }).catch((err) => console.error("[referral] processSuccessfulPurchase failed:", err.message));
+
+        if (discountInfo) {
+          recordRedemption({
+            couponId: discountInfo.couponId,
+            userId: req.user.id,
+            purchaseId: purchaseDoc._id,
+            discountApplied: discountInfo.discountApplied,
+            originalAmount: discountInfo.originalAmount,
+            finalAmount: discountInfo.finalAmount,
+          }).catch((err) => console.error("[coupon] recordRedemption failed:", err.message));
+        }
 
         flagSuspiciousTransaction({
           userId: req.user.id,
