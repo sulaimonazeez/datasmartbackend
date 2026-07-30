@@ -7,6 +7,8 @@ import morgan       from "morgan";
 import cors         from "cors";
 import helmet       from "helmet";
 import walletFundingRoutes from "./routes/walletFundingRoutes.js";
+import adminUsersRoutes from "./admin/usersAdminRoutes.js";
+// ... // match whatever prefix your other admin routes use
 import cookieParser from "cookie-parser";
 //import autoPurchaseRoutes from "./routes/autoPurchaseRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
@@ -186,6 +188,7 @@ app.use("/api/admin/notifications", notificationCampaignRoutes);
 app.use("/api/cron/notifications",  cronNotificationRoutes);
 app.use("/api/preferences",         userPreferencesRoutes);
 app.use("/api/admin/referrals", adminReferralRoutes);
+app.use("/api/admin/users", adminUsersRoutes);
 app.use("/api/exam", examRoutes);
 app.use("/api/security", securityRoutes);
 app.use("/api/admin/security", adminSecurityRoutes);
