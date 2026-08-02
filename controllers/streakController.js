@@ -164,7 +164,8 @@ export const claimStreakReward = async (req, res) => {
     // Deliver free data via Inlomax
     let providerResult;
     try {
-      providerResult = await purchaseData(serviceId, phoneNumber);
+      const streakRef = `streak-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+      providerResult = await purchaseData(serviceId, phoneNumber, streakRef);
     } catch (err) {
       logger.error("streak.claimReward.provider", err);
       return res.status(500).json({ message: "Failed to deliver reward. Please try again." });

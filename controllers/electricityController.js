@@ -67,7 +67,7 @@ export const ElectricityPayment = async (req, res) => {
     }
 
     const idempotencyKey = req.headers["idempotency-key"] || req.body.idempotencyKey || undefined;
-    const requestId = crypto.randomUUID();
+    // requestId now comes from purchaseDoc.reference
 
     const result = await runPurchase({
       userId: req.user.id,
@@ -77,7 +77,7 @@ export const ElectricityPayment = async (req, res) => {
       planId: String(discoEntry.serviceID),
       idempotencyKey,
       referencePrefix: `electricity-${discoEntry.code}`,
-      providerCall: () => payElectricity(discoEntry.serviceID, meterNum, Number(meterType), finalAmount, requestId),
+      providerCall: (doc) => payElectricity(discoEntry.serviceID, meterNum, Number(meterType), finalAmount, doc.reference),
       onSuccess: (purchaseDoc) => {
         processStreakUpdate(req.user.id, numericAmount).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
 

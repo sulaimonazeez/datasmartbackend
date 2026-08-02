@@ -141,7 +141,7 @@ export const buyData = async (req, res) => {
       recipient: phoneNumber,
       planId: serviceId,
       idempotencyKey,
-      providerCall: () => purchaseData(serviceId, phoneNumber),
+      providerCall: (doc) => purchaseData(serviceId, phoneNumber, doc.reference),
     });
 
     req.writeAudit?.(result.httpStatus, result.body.success ? "success" : "failed");
@@ -198,7 +198,7 @@ export const buyAirtime = async (req, res) => {
       recipient: phoneNumber,
       planId: `${network}-${baseCost}`,
       idempotencyKey,
-      providerCall: () => purchaseAirtime(serviceId, phoneNumber, baseCost),
+      providerCall: (doc) => purchaseAirtime(serviceId, phoneNumber, baseCost, doc.reference),
     });
 
     req.writeAudit?.(result.httpStatus, result.body.success ? "success" : "failed");
@@ -254,7 +254,7 @@ export const buyCable = async (req, res) => {
       recipient: cardNumber,
       planId: serviceID,
       idempotencyKey,
-      providerCall: () => purchaseCable(serviceID, cardNumber),
+      providerCall: (doc) => purchaseCable(serviceID, cardNumber, doc.reference),
     });
 
     req.writeAudit?.(result.httpStatus, result.body.success ? "success" : "failed");

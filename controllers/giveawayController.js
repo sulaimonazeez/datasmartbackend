@@ -88,7 +88,8 @@ async function fulfillAirtime({ userId, phone, network, amount, campaignId }) {
   let providerReference = reference;
 
   try {
-    const result = await purchaseAirtime(serviceId, phone, amount);
+    const giveawayRef = `giveaway-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+    const result = await purchaseAirtime(serviceId, phone, amount, giveawayRef);
     finalStatus = result.status === "success" ? "delivered" : result.status === "pending" ? "pending" : "failed";
     message = result.message || message;
     providerReference = result.providerReference || reference;
@@ -140,7 +141,8 @@ async function fulfillData({ userId, phone, serviceId, campaignId }) {
   let providerReference = reference;
 
   try {
-    const result = await purchaseData(serviceId, phone);
+    const giveawayRef = `giveaway-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+    const result = await purchaseData(serviceId, phone, giveawayRef);
     finalStatus = result.status === "success" ? "delivered" : result.status === "pending" ? "pending" : "failed";
     message = result.message || message;
     providerReference = result.providerReference || reference;

@@ -67,7 +67,7 @@ export const AirtimePurchase = async (req, res) => {
       planId: String(serviceId),
       idempotencyKey,
       referencePrefix: `airtime-${serviceId}`,
-      providerCall: () => purchaseAirtime(serviceId, phoneNumber, finalAmount),
+      providerCall: (doc) => purchaseAirtime(serviceId, phoneNumber, finalAmount, doc.reference),
       onSuccess: async (purchaseDoc) => {
         const streakResult = await processStreakUpdate(req.user.id, Number(amount)).catch((err) => {
           console.error("[streak] processStreakUpdate failed:", err.message);

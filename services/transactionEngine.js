@@ -260,6 +260,7 @@ export async function runPurchase({
       status: finalStatus,
       message,
       reference: providerReference,
+      clientReference: purchaseDoc.reference,
       responseData,
       refundApplied: finalStatus === "failed",
     },

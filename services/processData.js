@@ -2,21 +2,12 @@
 import axios from "axios";
 import { throwClassified } from "./providerErrors.js";
 
-/**
- * Calls the Inlomax data API and returns a normalized result shape that the
- * transaction engine understands: { status, message, providerReference, raw }.
- *
- * Throws ProviderUnknownError for transport-level uncertainty (timeout,
- * connection reset, 5xx) — never business failure.
- * Throws a plain Error only when Inlomax's server actually responded and
- * explicitly rejected the request (4xx) — a case we're certain about.
- */
-export const purchaseData = async (serviceID, phoneNumber) => {
+export const purchaseData = async (serviceID, phoneNumber, reference) => {
   let response;
   try {
     response = await axios.post(
       "https://inlomax.com/api/data",
-      { serviceID, mobileNumber: phoneNumber },
+      { serviceID, mobileNumber: phoneNumber, reference },
       {
         headers: {
           Authorization: `Token ${process.env.INLOMAX_API_KEY}`,

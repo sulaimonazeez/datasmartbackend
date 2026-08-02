@@ -36,8 +36,8 @@ const PurchaseSchema = new mongoose.Schema(
       default: "", // ✅ avoid crash on pending
     },
 
-    reference: {
-      type: String,
+    clientReference: { type: String, index: true },
+  reference: { type: String,
       required: true,
       unique: true,
     },

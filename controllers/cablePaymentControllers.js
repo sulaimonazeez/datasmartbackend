@@ -62,7 +62,7 @@ export const CablePayment = async (req, res) => {
       planId: String(serviceID),
       idempotencyKey,
       referencePrefix: `cable-${serviceID}`,
-      providerCall: () => purchaseCable(serviceID, cardNumber),
+      providerCall: (doc) => purchaseCable(serviceID, cardNumber, doc.reference),
       onSuccess: (purchaseDoc) => {
         processStreakUpdate(req.user.id, Number(plan.amount)).catch((err) => console.error("[streak] processStreakUpdate failed:", err.message));
 
