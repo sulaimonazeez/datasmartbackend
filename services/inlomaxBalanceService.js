@@ -117,6 +117,31 @@ export async function checkInlomaxSufficientFor(amount) {
   return { sufficient, funds, cached, staleOnError };
 }
 
+/**
+ * Called by the transaction engine after a LIVE provider call fails with
+ * PROVIDER_LOW_BALANCE (i.e. Inlomax rejected the actual purchase, not
+ * just the pre-flight check). Reuses the same admin email + cooldown as
+ * alertLowBalance() above so a burst of failing purchases still only
+ * sends one email per LOW_BALANCE_ALERT_COOLDOWN_MS window.
+ */
+export async function alertLowProviderBalance({ amount, originalMessage } = {}) {
+  const to = ADMIN_ALERT_EMAIL();
+  if (!to) return;
+  const now = Date.now();
+  if (now - lastLowBalanceAlertAt < LOW_BALANCE_ALERT_COOLDOWN_MS) return; // cooldown
+  lastLowBalanceAlertAt = now;
+  try {
+    await sendInlomaxLowBalanceEmail({
+      to,
+      funds: cachedFunds,
+      amount,
+      note: originalMessage ? `Provider rejected purchase: ${originalMessage}` : undefined,
+    });
+  } catch (e) {
+    console.error("[INLOMAX BALANCE] Failed to send provider-rejected low-balance alert email:", e.message);
+  }
+}
+
 async function alertLowBalance({ funds, amount }) {
   const to = ADMIN_ALERT_EMAIL();
   if (!to) return;

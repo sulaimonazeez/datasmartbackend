@@ -5,10 +5,10 @@
 // that should ever touch Balance.balance for a purchase.
 //
 // Flow:
-//   idempotency check -> Inlomax pre-flight balance check -> atomic wallet
-//   debit -> create purchase record -> call provider (outside the DB
-//   transaction) -> success: keep debit / failed: atomic refund ->
-//   finalize purchase record -> return standardized result
+//   idempotency check -> atomic wallet debit -> create purchase record ->
+//   call provider (outside the DB transaction) -> success: keep debit /
+//   failed: atomic refund -> finalize purchase record -> return
+//   standardized result
 //
 // Guarantees:
 //   - Same idempotencyKey + user can never be charged twice (DB unique
@@ -21,14 +21,15 @@
 //     transaction that didn't actually succeed.
 //   - Every outcome is logged to PurchaseSchema with a real status
 //     (pending/processing/success/failed/reversed), the provider's raw
-//     response, and a reference — nothing fails silently.
+//     response, a reference, and now balanceBefore/balanceAfter — nothing
+//     fails silently, and every row has full context for the admin
+//     purchases dashboard.
 
 import mongoose from "mongoose";
 import crypto from "crypto";
 import Balance from "../models/Balance.js";
 import PurchaseSchema from "../models/PurchaseSchema.js";
-import { checkInlomaxSufficientFor } from "./inlomaxBalanceService.js";
-import { ProviderUnknownError } from "./providerErrors.js";
+import { alertLowProviderBalance } from "./inlomaxBalanceService.js";
 
 export class InsufficientFundsError extends Error {
   constructor(message = "Insufficient funds") {
@@ -63,7 +64,6 @@ const toClientResult = (purchaseDoc, { newBalance, idempotent = false } = {}) =>
       idempotent,
     };
   }
-  // failed / reversed
   return {
     httpStatus: 400,
     body: {
@@ -76,21 +76,6 @@ const toClientResult = (purchaseDoc, { newBalance, idempotent = false } = {}) =>
   };
 };
 
-/**
- * Run a full purchase flow through the unified transaction engine.
- *
- * @param {Object} opts
- * @param {string} opts.userId
- * @param {("airtime"|"data"|"cable"|"electricity")} opts.serviceType
- * @param {number} opts.amount - amount to debit, already resolved server-side (never trust client amount for fixed-price plans)
- * @param {string} [opts.phone]
- * @param {string} [opts.planId]
- * @param {string} [opts.idempotencyKey] - client (or system) supplied dedupe key. Strongly recommended.
- * @param {string} opts.referencePrefix - short prefix for generated references, e.g. "airtime"
- * @param {(purchaseDoc) => Promise<{status:"success"|"failed"|"pending", message?:string, providerReference?:string, raw?:object}>} opts.providerCall
- * @param {(purchaseDoc) => void} [opts.onSuccess] - fire-and-forget side effects (referral, security, receipt). Engine does not await this.
- * @returns {Promise<{httpStatus:number, body:object, idempotent:boolean}>}
- */
 export async function runPurchase({
   userId,
   serviceType,
@@ -108,10 +93,6 @@ export async function runPurchase({
   }
 
   // ── 1. Idempotency fast-path ─────────────────────────────────────────
-  // If this exact request already ran (same user + key), return its
-  // current state instead of processing it again. Covers double taps,
-  // client retries after a dropped connection, and duplicate form
-  // submits.
   if (idempotencyKey) {
     const existing = await PurchaseSchema.findOne({ user: userId, idempotencyKey });
     if (existing) {
@@ -119,40 +100,15 @@ export async function runPurchase({
     }
   }
 
-  // ── 1b. Inlomax pre-flight balance check ─────────────────────────────
-  // Runs BEFORE the user's wallet is ever touched, for two reasons:
-  //  1. Avoids the debit -> provider-call -> refund churn for the common
-  //     "Inlomax is just low right now" case.
-  //  2. Guarantees the user only ever sees our own clean message here,
-  //     never Inlomax's raw API error — that raw-error leak is exactly
-  //     the bug this check exists to close.
-  // This check fails OPEN if it can't be completed (see
-  // inlomaxBalanceService.js) — a monitoring hiccup here must never be
-  // able to block every purchase on the platform.
-  const { sufficient } = await checkInlomaxSufficientFor(amount);
-  if (!sufficient) {
-    return {
-      httpStatus: 503,
-      body: {
-        status: "error",
-        message: "Service temporarily unavailable, please try again shortly",
-        code: "PROVIDER_UNAVAILABLE",
-      },
-    };
-  }
-
   const reference = generateReference(referencePrefix);
 
   // ── 2. Atomic debit + pending record, in one DB transaction ─────────
   let purchaseDoc;
+  let balanceBefore;
   const session = await mongoose.startSession();
   try {
     session.startTransaction();
 
-    // Atomic, race-condition-safe debit: only succeeds if the current
-    // balance (as seen by MongoDB at write time, not a stale read in app
-    // memory) is >= amount. Two concurrent requests against the same
-    // wallet cannot both succeed off the same funds.
     const debited = await Balance.findOneAndUpdate(
       { user: userId, balance: { $gte: amount } },
       { $inc: { balance: -amount } },
@@ -164,6 +120,11 @@ export async function runPurchase({
       session.endSession();
       throw new InsufficientFundsError();
     }
+
+    // debited.balance is the balance AFTER this decrement — so the
+    // balance immediately before it is just + amount back. Free to
+    // compute, no extra DB read needed.
+    balanceBefore = debited.balance + amount;
 
     const created = await PurchaseSchema.create(
       [
@@ -177,6 +138,7 @@ export async function runPurchase({
           phone,
           planId,
           idempotencyKey,
+          balanceBefore,
         },
       ],
       { session }
@@ -191,11 +153,6 @@ export async function runPurchase({
     if (err instanceof InsufficientFundsError) {
       return { httpStatus: 402, body: { status: "error", message: err.message, code: err.code } };
     }
-    // Duplicate idempotency key race: two near-simultaneous identical
-    // requests both passed the fast-path check above before either had
-    // written its record. The DB's unique index is the real backstop —
-    // whichever loses this race lands here and should just return the
-    // winner's current state, not double-charge or error out.
     if (err.code === 11000) {
       const existing = await PurchaseSchema.findOne({ user: userId, idempotencyKey });
       if (existing) return toClientResult(existing, { idempotent: true });
@@ -205,11 +162,6 @@ export async function runPurchase({
   session.endSession();
 
   // ── 3. Call the provider — deliberately OUTSIDE the DB transaction ──
-  // An external HTTP call can take seconds; holding a Mongo transaction
-  // open for that long risks lock contention and timeout aborts. The
-  // wallet is already safely debited and recorded above, so a crash here
-  // just leaves the purchase in "processing", which is visible and
-  // reconcilable rather than silently lost.
   let finalStatus, message, providerReference, responseData;
   try {
     const result = await providerCall(purchaseDoc);
@@ -229,6 +181,12 @@ export async function runPurchase({
       message = "Transaction is being confirmed";
       providerReference = reference;
       responseData = { error: err.message, note: "provider response unknown, pending reconciliation" };
+    } else if (err.code === "PROVIDER_LOW_BALANCE") {
+      finalStatus = "failed";
+      message = err.message;
+      providerReference = reference;
+      responseData = { error: err.originalMessage || err.message };
+      alertLowProviderBalance({ amount, originalMessage: err.originalMessage }).catch(() => {});
     } else {
       finalStatus = "failed";
       message = err.message || "Provider error";
@@ -247,8 +205,6 @@ export async function runPurchase({
     );
     newBalance = refunded?.balance;
   } else {
-    // success, pending, or processing (unknown outcome) — wallet stays
-    // debited and untouched. Reconciliation cron owns resolving "processing".
     const current = await Balance.findOne({ user: userId });
     newBalance = current?.balance;
   }
@@ -260,9 +216,9 @@ export async function runPurchase({
       status: finalStatus,
       message,
       reference: providerReference,
-      clientReference: purchaseDoc.reference,
       responseData,
       refundApplied: finalStatus === "failed",
+      balanceAfter: newBalance,
     },
     { new: true }
   );

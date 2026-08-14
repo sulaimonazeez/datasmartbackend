@@ -19,42 +19,54 @@ const PurchaseSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ["pending", "processing", "reconciling", "success", "failed", "reversed"],
-      default: "pending", // ✅ IMPORTANT FIX
+      default: "pending",
     },
 
-    // Client-supplied (or system-generated for cron jobs) idempotency key.
-    // Combined with `user` below in a partial-unique index so the same
-    // key can never create two purchase records for the same user, but
-    // multiple docs with no key at all (legacy/older records) don't
-    // collide with each other.
     idempotencyKey: {
       type: String,
     },
 
     message: {
       type: String,
-      default: "", // ✅ avoid crash on pending
+      default: "",
     },
 
     clientReference: { type: String, index: true },
-  reference: { type: String,
+    reference: { type: String,
       required: true,
       unique: true,
     },
 
-    // ✅ NEW: store clean amount
     amount: {
       type: Number,
       default: 0,
     },
 
-    // ✅ Already good
     amountDebited: {
       type: Number,
       default: 0,
     },
 
-    // ✅ NEW: important for auto purchase + logs
+    // NEW — the user's wallet balance immediately before this purchase's
+    // debit. Captured for free at debit time (transactionEngine.js
+    // already reads the post-debit balance from the atomic update; this
+    // is just balance + amount, no extra DB read). Used by the admin
+    // purchases dashboard to show "before → after" context on every row.
+    balanceBefore: {
+      type: Number,
+      default: null,
+    },
+
+    // NEW — the user's wallet balance immediately after this purchase
+    // was finalized (whether debited-and-kept on success, or refunded
+    // back on failure). Same value transactionEngine.js already
+    // computes as `newBalance` for the API response — just persisted
+    // now instead of only being returned in-flight.
+    balanceAfter: {
+      type: Number,
+      default: null,
+    },
+
     phone: {
       type: String,
     },
@@ -78,11 +90,6 @@ const PurchaseSchema = new mongoose.Schema(
   }
 );
 
-// Enforce "one purchase per idempotency key per user" at the DB level —
-// this is the real backstop against duplicate charges from double-clicks,
-// client retries, or two near-simultaneous requests racing each other.
-// The partial filter means documents with no idempotencyKey (older records,
-// or flows that don't supply one) never collide with each other.
 PurchaseSchema.index(
   { user: 1, idempotencyKey: 1 },
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
