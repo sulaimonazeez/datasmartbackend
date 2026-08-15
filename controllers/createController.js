@@ -8,11 +8,43 @@ import { sendWelcomeEmail } from "../services/email/EmailService.js";
 // a ref code is present, keeping the hot path free of unnecessary imports.
 
 export const userCreate = async (req, res) => {
-  const { firstName, lastName, email, phoneNumber, password, ref } = req.body;
+  const { firstName, lastName, email, phoneNumber, password, ref, turnstileToken } = req.body;
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
+  }
+
+  // ── Verify Cloudflare Turnstile token server-side ──
+  // A widget with no server-side check is decorative — this is the part
+  // that actually stops scripted signups, since a bot can't produce a
+  // token Cloudflare will accept without solving the real challenge.
+  if (process.env.TURNSTILE_SECRET_KEY) {
+    if (!turnstileToken) {
+      return res.status(400).json({ message: "Please complete the verification challenge." });
+    }
+    try {
+      const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          secret: process.env.TURNSTILE_SECRET_KEY,
+          response: turnstileToken,
+          remoteip: req.ip || req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || "",
+        }),
+      });
+      const verifyData = await verifyRes.json();
+      if (!verifyData.success) {
+        console.warn("[TURNSTILE] Verification failed:", verifyData["error-codes"]);
+        return res.status(400).json({ message: "Verification failed. Please try again." });
+      }
+    } catch (err) {
+      console.error("[TURNSTILE] Verify request failed:", err.message);
+      // Fail closed here — unlike the balance-check pre-flight, a broken
+      // CAPTCHA verify service is exactly the scenario an attacker would
+      // exploit, so we do NOT let signups through if we can't confirm it.
+      return res.status(503).json({ message: "Verification service unavailable. Please try again shortly." });
+    }
   }
 
   try {
