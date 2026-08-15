@@ -36,7 +36,7 @@ export const userCreate = async (req, res) => {
       const verifyData = await verifyRes.json();
       if (!verifyData.success) {
         console.warn("[TURNSTILE] Verification failed:", verifyData["error-codes"]);
-        return res.status(400).json({ message: "Verification failed. Please try again." });
+        return res.status(400).json({ message: "Verification failed. Please try again.", debugErrorCodes: verifyData["error-codes"] });
       }
     } catch (err) {
       console.error("[TURNSTILE] Verify request failed:", err.message);
