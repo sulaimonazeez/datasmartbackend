@@ -2,30 +2,11 @@ import express from "express";
 import { userCreate } from "../controllers/createController.js";
 import { userLogin }  from "../controllers/loginController.js";
 import { body }       from "express-validator";
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { authRateLimiter } from "../middleware/upstashAuthRateLimiter.js";
 
 const myRoute = express.Router();
 
-// ── Auth rate limiter ─────────────────────────────────────────
-// Tighter limit specifically for login and signup — brute-force
-// and account-farm prevention. Uses in-memory store (same caveat
-// as resellerRateLimiter: on Vercel serverless each warm instance
-// has its own counter — upgrade to Upstash Redis for hard limits).
-const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,                   // 10 attempts per IP per 15 min
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => ipKeyGenerator(req),
-  handler: (req, res) => {
-    return res.status(429).json({
-      message: "Too many attempts. Please wait 15 minutes and try again.",
-      code: "RATE_LIMITED",
-    });
-  },
-});
-
-// ── Signup ───────────────────────────────────────────────────
+// ── Auth rate limiter now lives in middleware/upstashAuthRateLimiter.js (Redis-backed) ──
 myRoute.post(
   "/create",
   authRateLimiter,

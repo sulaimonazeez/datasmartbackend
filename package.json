@@ -25,6 +25,8 @@
   "dependencies": {
     "@getbrevo/brevo": "^6.0.2",
     "@sentry/node": "^10.65.0",
+    "@upstash/ratelimit": "^2.0.8",
+    "@upstash/redis": "^1.38.2",
     "axios": "^1.13.2",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
