@@ -137,3 +137,40 @@ export const adjustBalance = async (req, res) => {
     return res.status(500).json({ success: false, message: "Server error adjusting balance" });
   }
 };
+
+// POST /admin/users/:id/ban
+// Body: { reason?: string } — reason is logged server-side only (console),
+// not stored, since the User schema has no field for it.
+export const banUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body || {};
+
+    const updated = await User.findByIdAndUpdate(id, { isActive: false }, { new: true }).lean();
+    if (!updated) return res.status(404).json({ success: false, message: "User not found" });
+
+    console.log(`[ADMIN BAN] ${req.user.id} banned user ${id}. Reason: ${reason || "not provided"}`);
+
+    return res.status(200).json({ success: true, message: "User banned", user: flattenUser(updated, new Map()) });
+  } catch (error) {
+    console.error("Admin ban user error:", error);
+    return res.status(500).json({ success: false, message: "Server error banning user" });
+  }
+};
+
+// POST /admin/users/:id/unban
+export const unbanUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const updated = await User.findByIdAndUpdate(id, { isActive: true }, { new: true }).lean();
+    if (!updated) return res.status(404).json({ success: false, message: "User not found" });
+
+    console.log(`[ADMIN UNBAN] ${req.user.id} unbanned user ${id}.`);
+
+    return res.status(200).json({ success: true, message: "User unbanned", user: flattenUser(updated, new Map()) });
+  } catch (error) {
+    console.error("Admin unban user error:", error);
+    return res.status(500).json({ success: false, message: "Server error unbanning user" });
+  }
+};

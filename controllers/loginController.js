@@ -47,6 +47,13 @@ export const userLogin = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
+    // ── Banned/suspended accounts must not be able to log in ──
+    if (user.isActive === false) {
+      recordLoginAttempt({ email: normalizedEmail, user, status: "failed_banned", ip, userAgent })
+        .catch((err) => console.error("[security] recordLoginAttempt failed:", err.message));
+      return res.status(403).json({ message: "This account has been suspended. Contact support if you believe this is a mistake." });
+    }
+
     // ── Security: log success + new-device detection (fire-and-forget,
     // never blocks/affects the login response below) ──
     recordLoginAttempt({ email: normalizedEmail, user, status: "success", ip, userAgent })
