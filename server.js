@@ -90,6 +90,21 @@ const app = express();
 // and rate-limit IP keying resolve to the real client IP.
 app.set("trust proxy", 1);
 
+// SECURITY FIX: Cloudflare sits in front of this app, and its edge IPs
+// were being picked up as the "client" IP by rate limiters — meaning
+// every request from a bot looked like a different IP (Cloudflare's
+// rotating edge nodes), fully defeating IP-based rate limiting.
+// CF-Connecting-IP is Cloudflare's dedicated header with the REAL
+// client IP, set by Cloudflare itself and not spoofable by the client
+// (Cloudflare overwrites it on every request passing through their edge).
+app.use((req, res, next) => {
+  const cfIp = req.headers["cf-connecting-ip"];
+  if (cfIp) {
+    Object.defineProperty(req, "ip", { value: cfIp, configurable: true });
+  }
+  next();
+});
+
 // ── Security headers ─────────────────────────────────────────
 app.use(
   helmet({

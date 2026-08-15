@@ -72,22 +72,14 @@ export const userCreate = async (req, res) => {
             status:   "pending",
           });
 
-          // Give the new user a ₦100 welcome bonus immediately
-          // (only the *referrer* bonus waits — that prevents circular abuse
-          // but still gives the new user an incentive to complete a purchase)
-          await Balance.findOneAndUpdate(
-            { user: newUser._id },
-            { $inc: { balance: 100 } },
-            { upsert: true }
-          );
-
-          await ReferralTransaction.create({
-            referrer:    referrer._id,
-            referee:     newUser._id,
-            type:        "signup_bonus",
-            amount:      100,
-            description: "Welcome bonus for new user (referee)",
-          });
+          // SECURITY FIX: no longer crediting ₦100 to the referee at signup.
+          // That instant, deposit-free credit was being farmed by scripted
+          // fake signups (test.com accounts) — sign up, get free ₦100,
+          // spend it, repeat. The referee bonus now must be triggered from
+          // wherever a real, confirmed deposit lands for this user, same as
+          // the referrer commission already correctly waits for
+          // processSuccessfulPurchase(). Referral record stays "pending"
+          // until that happens.
         }
       } catch (refErr) {
         // Referral failure must never block signup
