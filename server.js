@@ -21,6 +21,7 @@ import examRoutes from "./routes/examRoutes.js";
 // "$" or contain ".".
 function sanitizeInPlace(obj) {
   if (!obj || typeof obj !== "object") return;
+  if (Buffer.isBuffer(obj)) return; // raw webhook bodies are opaque bytes
   for (const key of Object.keys(obj)) {
     if (key.startsWith("$") || key.includes(".")) {
       delete obj[key];
@@ -144,17 +145,29 @@ app.use(cookieParser());
 app.use(requestIdMiddleware);
 
 // ── Raw body capture for Payvessel HMAC verification ─────────
+// Payvessel signs the exact bytes it sends, so the signature can only be
+// recomputed from the unparsed body. Both webhook paths are buffered here
+// before express.json() runs, and req._body is set so the body parsers
+// downstream skip a stream that has already been consumed (re-reading it
+// throws "stream is not readable" and turns every delivery into a 500).
+const PAYVESSEL_WEBHOOK_PATHS = new Set([
+  "/api/reseller/webhook/fund",
+  "/api/payvessel/webhook",
+]);
+
 app.use((req, res, next) => {
-  if (req.path === "/api/reseller/webhook/fund") {
-    let raw = [];
-    req.on("data", chunk => raw.push(chunk));
-    req.on("end",  ()    => {
-      req.body = Buffer.concat(raw);
-      next();
-    });
-  } else {
+  if (!PAYVESSEL_WEBHOOK_PATHS.has(req.path)) return next();
+
+  const chunks = [];
+  req.on("data", (chunk) => chunks.push(chunk));
+  req.on("end", () => {
+    const raw = Buffer.concat(chunks);
+    req.rawBody = raw;
+    req.body = raw;
+    req._body = true;
     next();
-  }
+  });
+  req.on("error", next);
 });
 
 app.use(express.json({ limit: "8mb" }));
