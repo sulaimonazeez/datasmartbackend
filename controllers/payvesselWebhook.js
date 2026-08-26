@@ -1,44 +1,43 @@
-import crypto from "crypto";
 import WalletFunding from "../models/WalletFunding.js";
 import Balance from "../models/Balance.js";
 import User from "../models/UserDb.js";
 import { sendWalletFunded } from "../services/email/EmailService.js";
 import { forwardDepositToInlomax } from "../services/payvesselTransferService.js";
-
-const ALLOWED_IPS = ["3.255.23.38", "162.246.254.36"];
-const SECRET      = process.env.PAVSSEL_SECRETKEY || process.env.PAYVSSEL_SECRETKEY || "";
+import { inspectPayvesselWebhook } from "../utils/payvesselWebhook.js";
 
 export const payvesselWebhook = async (req, res) => {
   try {
-    // STEP 1: Parse raw payload
-    const payloadRaw = Buffer.isBuffer(req.body)
-      ? req.body
-      : Buffer.from(JSON.stringify(req.body));
-    const payload = JSON.parse(payloadRaw.toString());
+    // STEP 1: Verify the delivery is genuinely from Payvessel.
+    //
+    // The signature is computed over the RAW bytes captured in server.js
+    // (see utils/payvesselWebhook.js). Until PAYVESSEL_WEBHOOK_ENFORCE=true
+    // is set, a failed check is logged and alerted on but still processed,
+    // so switching this on cannot drop a live customer deposit. The IP
+    // allowlist is a secondary signal only — X-Forwarded-For is
+    // client-supplied, so it is never the thing standing between an
+    // attacker and a wallet credit.
+    const check = inspectPayvesselWebhook(req, { label: "WEBHOOK" });
 
-    // STEP 2: Signature + IP
-    const payvessel_signature = req.header("HTTP_PAYVESSEL_HTTP_SIGNATURE");
-    const clientIp = (
-      req.headers["x-forwarded-for"] ||
-      req.connection.remoteAddress ||
-      req.ip
-    ).split(",")[0].trim().replace(/^::ffff:/, "");
-
-    // STEP 3: Validate HMAC
-    const generatedHash = crypto
-      .createHmac("sha512", SECRET)
-      .update(payloadRaw)
-      .digest("hex");
-
-    if (payvessel_signature && payvessel_signature !== generatedHash) {
-      console.warn("[WEBHOOK] Invalid HMAC signature from IP:", clientIp);
+    if (!check.accepted) {
+      console.warn(
+        `[WEBHOOK] Rejected unverified deposit webhook (${check.reason}) from IP ${check.clientIp}`
+      );
       return res.status(400).json({ message: "Invalid signature" });
     }
 
-    // STEP 4: Validate IP
-    if (!ALLOWED_IPS.includes(clientIp)) {
-      console.warn("[WEBHOOK] Unauthorized IP:", clientIp);
-      return res.status(400).json({ message: "Unauthorized IP" });
+    if (!check.verified) {
+      console.error(
+        `[WEBHOOK] ⚠️ UNVERIFIED deposit webhook processed in shadow mode (${check.reason}) from IP ${check.clientIp} — ` +
+          "set PAYVESSEL_WEBHOOK_ENFORCE=true once genuine deliveries log verified=true."
+      );
+    }
+
+    // STEP 2: Parse the raw payload (only after the signature check, so a
+    // forged body is never even deserialized in enforcing mode)
+    const payload = JSON.parse(check.rawBody.toString());
+
+    if (!check.verified && !check.ipAllowed) {
+      console.warn("[WEBHOOK] Unverified webhook also came from a non-Payvessel IP:", check.clientIp);
     }
 
     // STEP 5: Validate payload structure
@@ -75,14 +74,14 @@ export const payvesselWebhook = async (req, res) => {
       settleAmount -= 10;
     }
 
-    // STEP 9: Credit wallet
-    const updatedBalance = await Balance.findOneAndUpdate(
-      { user: user._id },
-      { $inc: { balance: settleAmount } },
-      { upsert: true, new: true }
-    );
-
-    // STEP 10: Save funding record
+    // STEP 9: Write the funding ledger row FIRST. Its unique index on
+    // transaction_reference is the real idempotency gate: if a Payvessel
+    // retry arrives (they retry for 24h) while the first delivery is
+    // still in flight, or after a crash between these two writes, the
+    // duplicate insert throws E11000 and no second credit happens.
+    // Crediting first, as this did previously, left a window where a
+    // retry saw no ledger row and double-credited the wallet.
+    // Mirrors the ordering already used by resellerWebhookController.js.
     await WalletFunding.create({
       user: user._id,
       fund_amount: amount,
@@ -93,6 +92,13 @@ export const payvesselWebhook = async (req, res) => {
       status: true,
       header: "Account Fund",
     });
+
+    // STEP 10: Credit wallet
+    const updatedBalance = await Balance.findOneAndUpdate(
+      { user: user._id },
+      { $inc: { balance: settleAmount } },
+      { upsert: true, new: true }
+    );
 
     console.log(
       `[WEBHOOK] Wallet funded: ${email} +₦${settleAmount} (ref: ${reference}) | new balance: ₦${updatedBalance.balance}`

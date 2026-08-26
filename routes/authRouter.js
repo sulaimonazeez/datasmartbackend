@@ -97,10 +97,10 @@ authRoute.post("/airtime/purchase",[body("network").isString(),body("phoneNumber
 authRoute.post("/logout", logout);
 
 // Webhook
-authRoute.post(
-  "/payvessel/webhook",
-  express.json({ verify: (req, res, buf) => (req.rawBody = buf) }),
-  payvesselWebhook
-);
+// No body parser here on purpose: the raw bytes Payvessel signed are
+// buffered in server.js (req.rawBody) before express.json() runs. A
+// second parser at this level cannot re-read the consumed stream, so its
+// `verify` hook never fired and req.rawBody was always undefined.
+authRoute.post("/payvessel/webhook", payvesselWebhook);
 
 export default authRoute;

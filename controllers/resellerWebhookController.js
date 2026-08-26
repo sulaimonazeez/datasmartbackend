@@ -23,32 +23,10 @@
 //     Payvessel doesn't retry indefinitely
 // ═══════════════════════════════════════════════════════════
 
-import crypto                  from "crypto";
 import ResellerAccount         from "../models/ResellerAccount.js";
 import ResellerWalletFunding   from "../models/ResellerWalletFunding.js";
 import { sendResellerWalletFundedEmail } from "../services/emailService.js";
-
-// Payvessel sends from these IPs — reject anything else
-const ALLOWED_IPS = ["3.255.23.38", "162.246.254.36"];
-
-// ── Signature verification ───────────────────────────────────
-// FAILS CLOSED in production: no secret configured = reject, not skip.
-// The old behavior ("skip if not configured — dev mode") meant an
-// accidental missing env var in production silently turned this into an
-// unauthenticated wallet-credit endpoint.
-function verifyPayvesselSignature(rawBody, incomingSig, secret) {
-  if (!secret) {
-    if (process.env.NODE_ENV === "production") return false;
-    return true; // dev/test only
-  }
-  if (!incomingSig) return false;
-  const expected = crypto.createHmac("sha512", secret).update(rawBody).digest("hex");
-  try {
-    return crypto.timingSafeEqual(Buffer.from(incomingSig, "hex"), Buffer.from(expected, "hex"));
-  } catch {
-    return false;
-  }
-}
+import { inspectPayvesselWebhook } from "../utils/payvesselWebhook.js";
 
 // ── Fee calculation (matches main app logic) ─────────────────
 function calcSettle(amount) {
@@ -62,31 +40,19 @@ export const resellerWalletFundWebhook = async (req, res) => {
   res.status(200).json({ message: "received" });
 
   try {
-    const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body));
-    const payload = JSON.parse(rawBody.toString());
+    // ── Signature check (shared with the user deposit webhook) ───────
+    // Always fail closed here, matching this endpoint's existing intent —
+    // unlike the user deposit webhook, which stays in shadow mode until
+    // production signatures are confirmed. Payvessel retries for 24h, so a
+    // rejection delays a reseller credit rather than losing it.
+    const check = inspectPayvesselWebhook(req, { label: "RESELLER WEBHOOK", enforce: true });
 
-    const secret = process.env.PAYVSSEL_SECRETKEY || process.env.PAYVESSEL_SECRET_KEY || "";
-    const incomingSig = req.header("HTTP_PAYVESSEL_HTTP_SIGNATURE") || req.header("x-payvessel-signature") || "";
-
-    if (!secret && process.env.NODE_ENV === "production") {
-      console.error("[RESELLER WEBHOOK] PAYVESSEL secret not configured in production — rejecting all webhooks until fixed.");
+    if (!check.accepted) {
+      console.warn(`[RESELLER WEBHOOK] Rejected unverified webhook (${check.reason}) from IP ${check.clientIp}`);
       return;
     }
 
-    // ── IP check ─────────────────────────────────────────────
-    const clientIp = (req.headers["x-forwarded-for"] || req.connection?.remoteAddress || req.ip || "")
-      .split(",")[0].trim().replace(/^::ffff:/, "");
-
-    if (process.env.NODE_ENV === "production" && !ALLOWED_IPS.includes(clientIp)) {
-      console.warn("[RESELLER WEBHOOK] Blocked IP:", clientIp);
-      return;
-    }
-
-    // ── Signature check ───────────────────────────────────────
-    if (!verifyPayvesselSignature(rawBody, incomingSig, secret)) {
-      console.warn("[RESELLER WEBHOOK] Invalid HMAC from IP:", clientIp);
-      return;
-    }
+    const payload = JSON.parse(check.rawBody.toString());
 
     // ── Payload validation ────────────────────────────────────
     const amount       = Number(payload?.order?.amount);
