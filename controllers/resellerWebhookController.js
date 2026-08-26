@@ -27,6 +27,7 @@ import ResellerAccount         from "../models/ResellerAccount.js";
 import ResellerWalletFunding   from "../models/ResellerWalletFunding.js";
 import { sendResellerWalletFundedEmail } from "../services/emailService.js";
 import { inspectPayvesselWebhook } from "../utils/payvesselWebhook.js";
+import { publishResellerBalance } from "../services/realtime/index.js";
 
 // ── Fee calculation (matches main app logic) ─────────────────
 function calcSettle(amount) {
@@ -118,6 +119,10 @@ export const resellerWalletFundWebhook = async (req, res) => {
       { $inc: { walletBalance: settleAmount }, $set: { lastFundingRef: reference } },
       { new: true }
     );
+
+    // Realtime UI signal only — fire-and-forget, never blocks or fails
+    // this webhook (which has already sent its 200 ack to Payvessel).
+    publishResellerBalance(reseller._id, updated?.walletBalance);
 
     console.log(`[RESELLER WALLET] \u20a6${settleAmount} credited to ${reseller.businessName} (ref: ${reference}). New balance: \u20a6${updated?.walletBalance}`);
 

@@ -83,6 +83,7 @@ import { autoRegisterModels } from "./utils/autoRegisterModels.js";
 import { runAutoPurchase }    from "./cron/autoPurchaseCron.js";
 import * as Sentry from "@sentry/node";
 import supportRoutes from "./routes/supportRoutes.js";
+import realtimeRoute from "./routes/realtimeRoute.js";
 
 connectDb();
 const app = express();
@@ -232,6 +233,7 @@ app.use("/api/giveaway", giveawayRoutes);
 app.use("/api/push",     pushRoutes);
 app.use("/api/cards", cardRouter);
 app.use("/api/streak", streakRouter);
+app.use("/api/realtime", realtimeRoute);
 app.post("/api/inlomax/webhook", express.json(), inlomaxWebhook);
 //app.use("/api/auto-purchase", autoPurchaseRoutes);
 app.use("/api/electricity",   electricityRoutes);

@@ -1,3 +1,4 @@
+import { publishBalance } from "../services/realtime/index.js";
 import WalletFunding from "../models/WalletFunding.js";
 import Balance from "../models/Balance.js";
 import User from "../models/UserDb.js";
@@ -99,6 +100,11 @@ export const payvesselWebhook = async (req, res) => {
       { $inc: { balance: settleAmount } },
       { upsert: true, new: true }
     );
+
+    // Realtime UI signal only — fire-and-forget, never blocks or fails
+    // this webhook. Balance is already committed above; this just tells
+    // any open dashboard tab to refresh sooner than the next poll.
+    publishBalance(user._id, updatedBalance.balance);
 
     console.log(
       `[WEBHOOK] Wallet funded: ${email} +₦${settleAmount} (ref: ${reference}) | new balance: ₦${updatedBalance.balance}`
