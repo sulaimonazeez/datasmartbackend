@@ -24,6 +24,10 @@
 //     response, a reference, and now balanceBefore/balanceAfter — nothing
 //     fails silently, and every row has full context for the admin
 //     purchases dashboard.
+//   - Client-facing failure messages are always generic/safe copy — the
+//     real provider error (including low-float / low-balance-on-our-side
+//     cases) is preserved in responseData.error for internal logs only,
+//     and never echoed to the end user.
 
 import mongoose from "mongoose";
 import crypto from "crypto";
@@ -41,6 +45,25 @@ export class InsufficientFundsError extends Error {
 
 const generateReference = (prefix) =>
   `${prefix}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+
+// Generic, user-safe failure copy. Never derived from provider text —
+// provider/internal error strings can accidentally reference OUR float
+// being low, rate limits, upstream vendor names, etc. None of that is
+// the user's business, and some of it (e.g. "insufficient balance" from
+// a low PROVIDER float) is actively misleading about whose balance is short.
+const genericFailureMessages = [
+  "We couldn't complete this transaction right now. Please try again shortly.",
+  "Something went wrong while processing your payment. No funds were deducted.",
+];
+
+const pickFailureMessage = () =>
+  genericFailureMessages[Math.floor(Math.random() * genericFailureMessages.length)];
+
+// Specifically for provider-side low float. Explicitly reassures the user
+// their own wallet is untouched, since the natural (wrong) assumption on
+// any payment failure is "my balance was too low."
+const lowProviderBalanceMessage =
+  "We're unable to process this transaction right now. Your balance has not been affected — please try again shortly.";
 
 const toClientResult = (purchaseDoc, { newBalance, idempotent = false } = {}) => {
   const base = {
@@ -68,7 +91,7 @@ const toClientResult = (purchaseDoc, { newBalance, idempotent = false } = {}) =>
     httpStatus: 400,
     body: {
       status: "error",
-      message: purchaseDoc.message || "Transaction failed",
+      message: purchaseDoc.message || pickFailureMessage(),
       code: "PROVIDER_FAILED",
       data: base,
     },
@@ -172,9 +195,20 @@ export async function runPurchase({
     } else {
       finalStatus = "failed";
     }
-    message = result?.message || (finalStatus === "success" ? "Transaction successful" : "Transaction failed");
+
+    if (finalStatus === "success") {
+      message = result?.message || "Transaction successful";
+    } else if (finalStatus === "pending") {
+      message = result?.message || "Transaction is processing";
+    } else {
+      // Never surface result?.message directly here — it's raw provider
+      // text and may say things like "insufficient balance" that refer to
+      // OUR account with the provider, not the user's wallet.
+      message = pickFailureMessage();
+    }
+
     providerReference = result?.providerReference || reference;
-    responseData = result?.raw || {};
+    responseData = result?.raw || {}; // raw provider payload preserved for internal use only
   } catch (err) {
     if (err.code === "PROVIDER_UNKNOWN") {
       finalStatus = "processing";
@@ -182,14 +216,16 @@ export async function runPurchase({
       providerReference = reference;
       responseData = { error: err.message, note: "provider response unknown, pending reconciliation" };
     } else if (err.code === "PROVIDER_LOW_BALANCE") {
+      // OUR Inlomax float is low — not the user's wallet. Must never say
+      // "insufficient funds" or anything that implies their balance is short.
       finalStatus = "failed";
-      message = err.message;
+      message = lowProviderBalanceMessage;
       providerReference = reference;
-      responseData = { error: err.originalMessage || err.message };
+      responseData = { error: err.originalMessage || err.message }; // real reason stays internal-only
       alertLowProviderBalance({ amount, originalMessage: err.originalMessage }).catch(() => {});
     } else {
       finalStatus = "failed";
-      message = err.message || "Provider error";
+      message = pickFailureMessage();
       providerReference = reference;
       responseData = { error: err.message };
     }
