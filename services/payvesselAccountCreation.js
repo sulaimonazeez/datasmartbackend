@@ -34,6 +34,10 @@ const requestData = {
     return response;
   } catch (error) {
     console.error("Error:", error.response?.data || error.message);
-    return null;
+    return {
+      failed: true,
+      httpStatus: error.response?.status || null,
+      detail: error.response?.data || error.message,
+    };
   }
 };

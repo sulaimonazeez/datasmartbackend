@@ -16,8 +16,19 @@ export const createController = async (req, res) => {
     const response = await createAccount(req.user.email, name, req.user.phoneNumber);
 
     // 4️⃣ Validate API response
+    if (!response || response.failed) {
+      return res.status(502).json({
+        message: "PayVessel rejected the request",
+        payvessel_status: response?.httpStatus || null,
+        payvessel_error: response?.detail || "No response from PayVessel",
+      });
+    }
     if (response.status !== 200 || !response.data?.banks?.length) {
-      return res.status(500).json({ message: "Failed to create account: No bank data returned" });
+      return res.status(502).json({
+        message: "Unexpected PayVessel response",
+        payvessel_status: response.status,
+        payvessel_error: response.data,
+      });
     }
 
     // 5️⃣ Extract first bank account info
@@ -35,6 +46,6 @@ export const createController = async (req, res) => {
 
   } catch (err) {
     console.error("Account creation error:", err.message);
-    return res.status(500).json({ message: "Server error occurred while creating account" });
+    return res.status(500).json({ message: "Server error occurred while creating account", detail: err.message });
   }
 };
