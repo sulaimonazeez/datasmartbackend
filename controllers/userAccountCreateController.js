@@ -32,7 +32,16 @@ export const createController = async (req, res) => {
     }
 
     // 5️⃣ Extract first bank account info
-    const { accountNumber, bankName } = response.data.banks[0];
+    const bankInfo = response.data.banks[0];
+    const accountNumber = bankInfo.accountNumber || bankInfo.account_number;
+    const bankName = bankInfo.bankName || bankInfo.bank_name;
+    if (!accountNumber) {
+      console.error("PayVessel banks[0]:", JSON.stringify(bankInfo));
+      return res.status(502).json({
+        message: "PayVessel returned no account number",
+        payvessel_error: bankInfo,
+      });
+    }
 
     // 6️⃣ Save to database
     await accountDetails.create({
