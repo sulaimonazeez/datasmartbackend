@@ -17,14 +17,14 @@ export const createController = async (req, res) => {
 
     // 4️⃣ Validate API response
     if (!response || response.failed) {
-      return res.status(502).json({
+      return res.status(422).json({
         message: "PayVessel rejected the request",
         payvessel_status: response?.httpStatus || null,
         payvessel_error: response?.detail || "No response from PayVessel",
       });
     }
     if (response.status !== 200 || !response.data?.banks?.length) {
-      return res.status(502).json({
+      return res.status(422).json({
         message: "Unexpected PayVessel response",
         payvessel_status: response.status,
         payvessel_error: response.data,
@@ -37,7 +37,7 @@ export const createController = async (req, res) => {
     const bankName = bankInfo.bankName || bankInfo.bank_name;
     if (!accountNumber) {
       console.error("PayVessel banks[0]:", JSON.stringify(bankInfo));
-      return res.status(502).json({
+      return res.status(422).json({
         message: "PayVessel returned no account number",
         payvessel_error: bankInfo,
       });
