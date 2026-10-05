@@ -1,6 +1,13 @@
 import { createAccount } from "../services/payvesselAccountCreation.js";
 import accountDetails from "../models/userAccountDetail.js";
 
+const friendlyMessage = (response) => {
+  const text = JSON.stringify(response?.detail || "").toLowerCase();
+  if (text.includes("duplicate")) return "This NIN is already linked to another account. Check the number or contact support.";
+  if (response?.httpStatus === 400) return "We couldn't verify the details provided. Check your NIN and try again.";
+  return "We couldn't create your account right now. Please try again shortly.";
+};
+
 export const createController = async (req, res) => {
   try {
     // 1️⃣ Check if account already exists
@@ -10,24 +17,29 @@ export const createController = async (req, res) => {
     }
 
     // 2️⃣ Build user full name
+    const nin = String(req.body?.nin ?? "").trim();
+    if (!/^\d{11}$/.test(nin)) {
+      return res.status(400).json({ message: "A valid 11-digit NIN is required" });
+    }
+
     const name = `${req.user.firstName} ${req.user.lastName}`;
 
     // 3️⃣ Call Payvessel API
-    const response = await createAccount(req.user.email, name, req.user.phoneNumber);
+    const response = await createAccount(req.user.email, name, req.user.phoneNumber, nin);
 
     // 4️⃣ Validate API response
     if (!response || response.failed) {
       return res.status(422).json({
-        message: "PayVessel rejected the request",
-        payvessel_status: response?.httpStatus || null,
-        payvessel_error: response?.detail || "No response from PayVessel",
+        message: friendlyMessage(response),
+        
+        
       });
     }
     if (response.status !== 200 || !response.data?.banks?.length) {
       return res.status(422).json({
-        message: "Unexpected PayVessel response",
-        payvessel_status: response.status,
-        payvessel_error: response.data,
+        message: "We couldn't create your account right now. Please try again shortly.",
+        
+        
       });
     }
 
@@ -38,8 +50,8 @@ export const createController = async (req, res) => {
     if (!accountNumber) {
       console.error("PayVessel banks[0]:", JSON.stringify(bankInfo));
       return res.status(422).json({
-        message: "PayVessel returned no account number",
-        payvessel_error: bankInfo,
+        message: "We couldn't create your account right now. Please try again shortly.",
+        
       });
     }
 
@@ -55,6 +67,6 @@ export const createController = async (req, res) => {
 
   } catch (err) {
     console.error("Account creation error:", err.message);
-    return res.status(500).json({ message: "Server error occurred while creating account", detail: err.message });
+    return res.status(500).json({ message: "Server error occurred while creating account" });
   }
 };
