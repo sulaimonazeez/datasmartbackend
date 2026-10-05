@@ -23,9 +23,17 @@ const requestData = {
   businessid: BUSSINESS_ID,
   nin: "26053502202"
 };
+  const isTest = process.env.PAYVESSEL_TEST_MODE === "true" && process.env.NODE_ENV !== "production";
+  if (isTest) {
+    const digits = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
+    requestData.nin = "26" + digits(9);
+    requestData.bvn = digits(11);
+    console.warn("TEST MODE: random NIN/BVN used", requestData.nin, requestData.bvn);
+  }
+  const baseUrl = process.env.PAYVESSEL_BASE_URL || "https://api.payvessel.com";
   try {
     const response = await axios.post(
-      "https://api.payvessel.com/pms/api/external/request/customerReservedAccount/",
+      baseUrl + "/pms/api/external/request/customerReservedAccount/",
       requestData,
       { headers }
     );
