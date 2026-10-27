@@ -53,6 +53,7 @@ import { getDashboard, updatePricing }                     from "../controllers/
 import { resellerWalletFundWebhook }                       from "../controllers/resellerWebhookController.js";
 import { resellerApplication }                             from "../controllers/resellerController.js";
 import { getTenant, payTenantSetupFee, updateTenantDetails } from "../controllers/tenantController.js";
+import { getPublicTenant } from "../controllers/tenantPublicController.js";
 
 const router = express.Router();
 
@@ -60,6 +61,7 @@ const router = express.Router();
 router.get( "/reseller/tenant",         resellerJwtMiddleware, getTenant);
 router.post("/reseller/tenant/pay",     resellerJwtMiddleware, payTenantSetupFee);
 router.put( "/reseller/tenant/details", resellerJwtMiddleware, updateTenantDetails);
+router.get( "/tenant/public", getPublicTenant); // public: brand config by hostname
 
 // ── Keep old marketing form ──────────────────────────────────
 router.post("/reseller-application", resellerApplication);
