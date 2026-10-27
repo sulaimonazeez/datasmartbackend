@@ -74,6 +74,7 @@ import "./models/ResellerApiKey.js";
 import "./models/ResellerTransaction.js";
 import "./models/ResellerAuditLog.js";
 import "./models/ResellerWalletFunding.js";
+import "./models/Tenant.js";
 import "./models/GiveawayCampaign.js";
 import "./models/GiveawayClaim.js";
 import "./models/VirtualCard.js";

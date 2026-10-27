@@ -52,8 +52,14 @@ import {
 import { getDashboard, updatePricing }                     from "../controllers/resellerDashboardController.js";
 import { resellerWalletFundWebhook }                       from "../controllers/resellerWebhookController.js";
 import { resellerApplication }                             from "../controllers/resellerController.js";
+import { getTenant, payTenantSetupFee, updateTenantDetails } from "../controllers/tenantController.js";
 
 const router = express.Router();
+
+// ── Tenant (white-label brand) onboarding ───────────────────
+router.get( "/reseller/tenant",         resellerJwtMiddleware, getTenant);
+router.post("/reseller/tenant/pay",     resellerJwtMiddleware, payTenantSetupFee);
+router.put( "/reseller/tenant/details", resellerJwtMiddleware, updateTenantDetails);
 
 // ── Keep old marketing form ──────────────────────────────────
 router.post("/reseller-application", resellerApplication);
