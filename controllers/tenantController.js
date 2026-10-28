@@ -12,10 +12,13 @@ const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const PHONE_RE = /^\+?[0-9]{10,15}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Fail closed: if the env var is missing or invalid, nobody can pay (or get a free unlock).
+// TEST DEFAULT: used when TENANT_SETUP_FEE is missing or invalid. Set your real fee here
+// or in the TENANT_SETUP_FEE env var (the env var wins when it is a valid number).
+const DEFAULT_SETUP_FEE = 100;
 function getSetupFee() {
   const n = Number(process.env.TENANT_SETUP_FEE);
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  if (Number.isFinite(n) && n > 0) return Math.round(n * 100) / 100;
+  return DEFAULT_SETUP_FEE;
 }
 
 async function ensureTenant(resellerId) {
