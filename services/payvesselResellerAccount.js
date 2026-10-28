@@ -1,66 +1,35 @@
-// ═══════════════════════════════════════════════════════════
-// PayStar — Payvessel Virtual Account Service (Reseller)
-// Creates a dedicated virtual bank account for each reseller.
-// When the reseller transfers money to this account, Payvessel
-// calls our webhook and we credit their wallet automatically.
-// ═══════════════════════════════════════════════════════════
-import axios         from "axios";
+// PayStar: PayVessel virtual account for resellers.
+// Transfers into it are reported by PayVessel's webhook and credit the reseller wallet.
 import ResellerAccount from "../models/ResellerAccount.js";
-
-const API_KEY    = () => process.env.PAYVSSEL_APIKEY    || process.env.PAYVESSEL_API_KEY;
-const SECRET_KEY = () => process.env.PAYVSSEL_SECRETKEY || process.env.PAYVESSEL_SECRET_KEY;
-const BIZ_ID     = () => process.env.BUSSINESS_ID       || process.env.PAYVESSEL_BUSINESS_ID;
+import { createStaticVirtualAccount, DEFAULT_BANK_CODE } from "./payvesselVirtualAccount.js";
 
 export async function createResellerVirtualAccount(resellerId, email, name, phoneNumber) {
   try {
-    const headers = {
-      "api-key":    API_KEY(),
-      "api-secret": `Bearer ${SECRET_KEY()}`,
-      "Content-Type": "application/json",
-    };
-
-    const body = {
-      email,
-      name,
-      phoneNumber,
-      bankcode:     ["999991"],  // Providus Bank
-      account_type: "STATIC",
-      businessid:   BIZ_ID(),
-    };
-
-    const { data } = await axios.post(
-      "https://api.payvessel.com/pms/api/external/request/customerReservedAccount/",
-      body,
-      { headers, timeout: 15_000 }
-    );
-
-    console.log(`[VA] Created virtual account for reseller ${resellerId}:`, data?.requestBody?.accountNumber);
-
-    // Extract account details from Payvessel response
-    const acct = data?.requestBody;
-    if (!acct) {
-      console.warn("[VA] No accountNumber in response:", JSON.stringify(data));
+    const result = await createStaticVirtualAccount({ email, name, phoneNumber });
+    if (result.failed) {
+      console.error("[VA CREATE ERROR]", result.httpStatus || "", JSON.stringify(result.detail)?.slice(0, 500));
       return null;
     }
-
-    // Persist to the reseller record
+    const acct = result.data.banks[0];
     await ResellerAccount.updateOne(
       { _id: resellerId },
       {
-        virtualAccount: {
-          accountNumber: acct.accountNumber  || acct.account_number || "",
-          accountName:   acct.accountName    || acct.account_name   || name,
-          bankName:      acct.bankName       || acct.bank_name      || "Providus Bank",
-          bankCode:      acct.bankCode       || "999991",
-          reference:     acct.orderRef       || acct.reference      || "",
-          createdAt:     new Date(),
+        $set: {
+          virtualAccount: {
+            accountNumber: String(acct.accountNumber),
+            accountName:   acct.accountName || name,
+            bankName:      acct.bankName || "",
+            bankCode:      acct.bankCode || DEFAULT_BANK_CODE,
+            reference:     acct.trackingReference || "",
+            createdAt:     new Date(),
+          },
         },
       }
     );
-
+    console.log(`[VA] Created virtual account for reseller ${resellerId}`);
     return acct;
   } catch (err) {
-    console.error("[VA CREATE ERROR]", err.response?.data || err.message);
+    console.error("[VA CREATE ERROR]", err.message);
     return null;
   }
 }
