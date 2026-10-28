@@ -135,7 +135,7 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: (origin, cb) => {
-    if (!origin || allowedOrigins.includes(origin) || origin.match(/^https:\/\/paystar.*\.vercel\.app$/) || /^https:\/\/[a-z0-9-]+\.paystar\.com\.ng$/.test(origin)) return cb(null, true);
+    if (!origin || allowedOrigins.includes(origin) || origin.match(/^https:\/\/paystar.*\.vercel\.app$/) || /^https:\/\/[a-z0-9-]+\.paystar\.com\.ng$/.test(origin) || /^https:\/\/sulaimonazeez-paystarng[a-z0-9-]*-sulaimonazeezs-projects\.vercel\.app$/.test(origin)) return cb(null, true);
     cb(new Error("CORS: not allowed"));
   },
   credentials: true,
