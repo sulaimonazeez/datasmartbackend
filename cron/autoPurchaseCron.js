@@ -11,6 +11,8 @@
 
 import AutoPurchase from "../models/AutoPurchase.js";
 import DataPlan from "../models/DataPlan.js";
+import Purchase from "../models/PurchaseSchema.js";
+import { getSellingPrice } from "../services/pricingService.js";
 import { runPurchase } from "../services/transactionEngine.js";
 import { purchaseAirtime } from "../services/processAirtime.js";
 import { purchaseData } from "../services/processData.js";
@@ -44,6 +46,7 @@ export const runAutoPurchase = async () => {
 
         let amount;
         let providerCall;
+        let costPrice = null;
 
         if (item.serviceType === "data") {
           // Plan price resolved server-side from the authoritative
@@ -52,7 +55,8 @@ export const runAutoPurchase = async () => {
           // we never want to charge a stale amount.
           const plan = await DataPlan.findOne({ serviceID: item.planId });
           if (!plan) throw new Error(`Data plan ${item.planId} no longer exists`);
-          amount = plan.amount;
+          costPrice = plan.amount; // provider cost
+          amount = await getSellingPrice(plan); // cost + admin margin rule
           providerCall = () => purchaseData(item.planId, item.phone);
         } else if (item.serviceType === "airtime") {
           if (!item.amount) throw new Error("Auto-purchase has no amount configured for airtime");
@@ -70,6 +74,13 @@ export const runAutoPurchase = async () => {
           planId: item.planId,
           idempotencyKey,
           referencePrefix: "auto",
+          onSuccess: async (purchaseDoc) => {
+            if (costPrice == null) return;
+            await Purchase.updateOne(
+              { _id: purchaseDoc._id },
+              { $set: { costPrice, profit: Math.round((amount - costPrice) * 100) / 100 } }
+            ).catch((e) => console.error("[pricing] profit record failed:", e.message));
+          },
           providerCall,
         });
 

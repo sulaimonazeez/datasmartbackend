@@ -7,7 +7,8 @@
 
 import express         from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
-import DataPlan        from "../models/DataPlan.js";
+import DataPlan from "../models/DataPlan.js";
+import { applyPricing } from "../services/pricingService.js";
 import CablePlan       from "../models/CablePlan.js";
 
 const router = express.Router();
@@ -48,9 +49,11 @@ router.get("/plans", publicLimiter, async (req, res) => {
 
     if (type === "data") {
       const query = network ? { network: new RegExp(`^${network}$`, "i") } : {};
-      const plans = await DataPlan.find(query)
-        .select("network serviceID dataPlan amount dataType validity -_id")
-        .lean();
+      const plans = await applyPricing(
+        await DataPlan.find(query)
+          .select("network serviceID dataPlan amount dataType validity -_id")
+          .lean()
+      );
 
       return res.status(200).json({
         success: true,
