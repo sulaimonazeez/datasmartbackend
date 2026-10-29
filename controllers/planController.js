@@ -1,9 +1,9 @@
 
 import DataPlan from "../models/DataPlan.js";
+import { applyPricing } from "../services/pricingService.js";
 export const getAllDataPlans = async (req, res) => {
   try {
-    const plans = await DataPlan.find();
-    console.log(plans);
+    const plans = await applyPricing(await DataPlan.find().lean());
     // ⚡ Force fresh response
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Pragma", "no-cache");

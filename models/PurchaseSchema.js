@@ -80,6 +80,10 @@ const PurchaseSchema = new mongoose.Schema(
       default: {},
     },
 
+    // Provider cost and profit for this purchase (recorded on success).
+    costPrice: { type: Number, default: null },
+    profit:    { type: Number, default: null },
+
     refundApplied: {
       type: Boolean,
       default: false,

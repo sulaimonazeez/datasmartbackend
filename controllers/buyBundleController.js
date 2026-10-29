@@ -3,6 +3,8 @@ import { validationResult } from "express-validator";
 import { runPurchase } from "../services/transactionEngine.js";
 import { purchaseData } from "../services/processData.js";
 import DataPlan from "../models/DataPlan.js";
+import Purchase from "../models/PurchaseSchema.js";
+import { getSellingPrice } from "../services/pricingService.js";
 import { processSuccessfulPurchase } from "../services/referralService.js";
 import { flagSuspiciousTransaction } from "../services/securityService.js";
 import { emailReceiptIfSuccessful } from "../services/receiptService.js";
@@ -20,12 +22,16 @@ export const BuyBundle = async (req, res) => {
     // Plan price is always resolved server-side from the authoritative
     // DataPlan record — never trust a client-supplied amount for a
     // fixed-price plan.
-    const plan = await DataPlan.findOne({ serviceID: serviceId });
+    const plan = await DataPlan.findOne({ serviceID: serviceId }).lean();
     if (!plan) {
       return res.status(404).json({ status: "error", message: "Plan not found" });
     }
 
     const { couponCode } = req.body;
+    // plan.amount is the provider's cost (kept fresh by the plan-sync cron).
+    // What the customer pays = cost + the admin-set margin rule (services/pricingService.js).
+    const costPrice = plan.amount;
+    plan.amount = await getSellingPrice(plan); // plain object, in-memory only, never saved
     let finalAmount = plan.amount;
     let discountInfo = null;
 
@@ -64,6 +70,12 @@ export const BuyBundle = async (req, res) => {
       referencePrefix: `data-${serviceId}`,
       providerCall: (doc) => purchaseData(serviceId, phoneNumber, doc.reference),
       onSuccess: async (purchaseDoc) => {
+        // Snapshot cost and profit for this sale
+        Purchase.updateOne(
+          { _id: purchaseDoc._id },
+          { $set: { costPrice, profit: Math.round((finalAmount - costPrice) * 100) / 100 } }
+        ).catch((err) => console.error("[pricing] profit record failed:", err.message));
+
         // Streak update — capture result to include in response
         const streakResult = await processStreakUpdate(req.user.id, Number(plan.amount)).catch((err) => {
           console.error("[streak] processStreakUpdate failed:", err.message);
