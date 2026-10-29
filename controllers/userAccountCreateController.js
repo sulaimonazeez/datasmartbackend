@@ -4,7 +4,7 @@ import accountDetails from "../models/userAccountDetail.js";
 const friendlyMessage = (response) => {
   const text = JSON.stringify(response?.detail || "").toLowerCase();
   if (text.includes("duplicate")) return "This NIN is already linked to another account. Check the number or contact support.";
-  if (response?.httpStatus === 400) return "We couldn't verify the details provided. Check your NIN and try again.";
+  if (response?.httpStatus === 400) return "We couldn't verify the details provided. Please check them and try again.";
   return "We couldn't create your account right now. Please try again shortly.";
 };
 
@@ -18,8 +18,8 @@ export const createController = async (req, res) => {
 
     // 2️⃣ Build user full name
     const nin = String(req.body?.nin ?? "").trim();
-    if (!/^\d{11}$/.test(nin)) {
-      return res.status(400).json({ message: "A valid 11-digit NIN is required" });
+    if (nin && !/^\d{11}$/.test(nin)) {
+      return res.status(400).json({ message: "NIN must be exactly 11 digits" });
     }
 
     const name = `${req.user.firstName} ${req.user.lastName}`;
@@ -35,7 +35,7 @@ export const createController = async (req, res) => {
         
       });
     }
-    if (response.status !== 200 || !response.data?.banks?.length) {
+    if (response.status < 200 || response.status >= 300 || !response.data?.banks?.length) {
       return res.status(422).json({
         message: "We couldn't create your account right now. Please try again shortly.",
         
@@ -63,7 +63,7 @@ export const createController = async (req, res) => {
     });
 
     // 7️⃣ Return success response
-    return res.status(201).json({ account: accountNumber, bank: bankName });
+    return res.status(201).json({ account: accountNumber, bank: bankName, limited: !nin });
 
   } catch (err) {
     console.error("Account creation error:", err.message);

@@ -21,8 +21,14 @@ export const generateMyVirtualAccount = async (req, res) => {
       return res.status(403).json({ success: false, message: "Your account can't generate a virtual account right now." });
     }
 
+    const nin = String(req.body?.nin ?? "").trim();
+    if (nin && !/^\d{11}$/.test(nin)) {
+      return res.status(400).json({ success: false, message: "NIN must be exactly 11 digits." });
+    }
+
     const result = await createStaticVirtualAccount({
       email: r.email, name: r.ownerName, phoneNumber: r.phone, timeoutMs: 8000,
+      nin: nin || undefined, bankCode: nin ? "999991" : undefined,
     });
     if (result.failed) {
       return res.status(502).json({
@@ -38,7 +44,7 @@ export const generateMyVirtualAccount = async (req, res) => {
       accountNumber: String(acct.accountNumber),
       accountName:   acct.accountName || r.ownerName,
       bankName:      acct.bankName || "",
-      bankCode:      acct.bankCode || DEFAULT_BANK_CODE,
+      bankCode:      acct.bankCode || (nin ? "999991" : DEFAULT_BANK_CODE),
       reference:     acct.trackingReference || "",
       createdAt:     new Date(),
     };
