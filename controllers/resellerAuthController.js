@@ -105,9 +105,8 @@ export const registerReseller = async (req, res) => {
     await session.commitTransaction();
     session.endSession();
 
-    // Awaited: on Vercel the function can be frozen once the response is sent,
-    // which would cut this request short.
-    await createResellerVirtualAccount(account._id, account.email, account.ownerName, account.phone)
+    // Non-blocking: create Payvessel virtual account
+    createResellerVirtualAccount(account._id, account.email, account.ownerName, account.phone)
       .catch(e => console.error("[VA CREATE]", e.message));
 
     // Welcome email
