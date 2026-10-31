@@ -189,8 +189,8 @@ async function fulfil(s) {
         setupFee: { amount: s.amount, reference: s.reference, paidAt: s.paidAt || new Date() },
         brandName: s.businessName.slice(0, 80),
         slug,
-        supportEmail: s.email,
-        supportWhatsApp: s.phone.replace(/[\s-]/g, ""),
+        // Support contacts stay empty until the tenant adds them. The public brand page shows them,
+        // and the signup email and phone are private.
       });
     } catch (err) {
       if (err.code !== 11000) throw err;
