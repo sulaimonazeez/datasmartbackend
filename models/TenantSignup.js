@@ -27,6 +27,7 @@ const tenantSignupSchema = new mongoose.Schema(
     amount:    { type: Number, required: true, min: 0 },
     paidAt:    { type: Date },
     lockUntil: { type: Date, default: null },
+    confirmedBy: { type: String, default: "" }, // set when an admin confirmed the payment by hand
     reseller:  { type: mongoose.Schema.Types.ObjectId, ref: "ResellerAccount" },
     expiresAt: { type: Date, default: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
   },

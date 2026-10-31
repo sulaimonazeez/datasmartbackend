@@ -289,3 +289,34 @@ export const verifyTenantSignup = async (req, res) => {
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
+
+// POST /api/tenant-signup/admin/mark-paid   body: { reference, note }   (admin only)
+// For payments an admin has confirmed by hand (for example while testing, or when PayVessel shows
+// the money but verification cannot see it). Call /verify afterwards to create the account.
+export const markPaidByAdmin = async (req, res) => {
+  try {
+    const reference = String(req.body?.reference || "").trim();
+    if (!/^TSU-[a-f0-9]{20}$/.test(reference)) {
+      return res.status(400).json({ success: false, message: "Invalid payment reference" });
+    }
+    const note = String(req.body?.note || "").trim().slice(0, 150);
+    const s = await TenantSignup.findOneAndUpdate(
+      { reference, status: { $in: ["pending", "needs_review"] } },
+      {
+        $set: {
+          status: "paid",
+          paidAt: new Date(),
+          confirmedBy: String(req.user?.id || "admin"),
+          note: note ? "manual: " + note : "manual confirmation",
+        },
+      },
+      { new: true }
+    );
+    if (!s) return res.status(404).json({ success: false, message: "No pending or needs-review signup with that reference" });
+    console.log(`[TENANT SIGNUP] ${reference} confirmed by admin ${req.user?.id}`);
+    return res.status(200).json({ success: true, status: "paid", message: "Marked as paid. Call /verify to create the account." });
+  } catch (err) {
+    console.error("[TENANT SIGNUP] markPaidByAdmin", err.message);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
