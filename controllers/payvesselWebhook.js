@@ -5,6 +5,7 @@ import User from "../models/UserDb.js";
 import { sendWalletFunded } from "../services/email/EmailService.js";
 import { forwardDepositToInlomax } from "../services/payvesselTransferService.js";
 import { inspectPayvesselWebhook } from "../utils/payvesselWebhook.js";
+import TenantSignup from "../models/TenantSignup.js";
 
 export const payvesselWebhook = async (req, res) => {
   try {
@@ -55,6 +56,11 @@ export const payvesselWebhook = async (req, res) => {
     let settleAmount  = Number(payload.order.settlement_amount);
     let fee           = Number(payload.order.fee || 0);
     const reference   = payload.transaction.reference;
+
+    // Setup-fee checkout payments are confirmed by the tenant-signup flow, never credited as wallet deposits
+    if (await TenantSignup.exists({ $or: [{ reference }, { providerRef: reference }] })) {
+      return res.status(200).json({ message: "Setup fee payment, handled elsewhere" });
+    }
     const description = payload.order.description || "";
     const email       = payload.customer.email;
 

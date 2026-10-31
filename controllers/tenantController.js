@@ -3,11 +3,11 @@ import Tenant from "../models/Tenant.js";
 import ResellerAccount from "../models/ResellerAccount.js";
 import ResellerAuditLog from "../models/ResellerAuditLog.js";
 
-const RESERVED_SLUGS = new Set([
+export const RESERVED_SLUGS = new Set([
   "www", "api", "admin", "app", "mail", "dashboard", "support", "paystar",
   "static", "cdn", "assets", "docs", "blog", "login", "register", "help", "status",
 ]);
-const SLUG_RE  = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+export const SLUG_RE  = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const PHONE_RE = /^\+?[0-9]{10,15}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +15,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // TEST DEFAULT: used when TENANT_SETUP_FEE is missing or invalid. Set your real fee here
 // or in the TENANT_SETUP_FEE env var (the env var wins when it is a valid number).
 const DEFAULT_SETUP_FEE = 100;
-function getSetupFee() {
+export function getSetupFee() {
   const n = Number(process.env.TENANT_SETUP_FEE);
   if (Number.isFinite(n) && n > 0) return Math.round(n * 100) / 100;
   return DEFAULT_SETUP_FEE;

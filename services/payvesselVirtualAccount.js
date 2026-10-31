@@ -9,7 +9,7 @@ export const DEFAULT_BANK_CODE = "120001";
 
 const first = (...v) => String(v.find((x) => x && String(x).trim()) || "").trim();
 
-function credentials() {
+export function credentials() {
   return {
     apiKey: first(process.env.PAYVSSEL_APIKEY, process.env.PAYVESSEL_API_KEY),
     // PayVessel expects the secret as-is (PVSECRET-...), without a "Bearer " prefix.
