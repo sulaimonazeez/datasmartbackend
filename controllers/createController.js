@@ -9,6 +9,7 @@ import { sendWelcomeEmail } from "../services/email/EmailService.js";
 
 export const userCreate = async (req, res) => {
   const { firstName, lastName, email, phoneNumber, password, ref, turnstileToken } = req.body;
+  const send = res.json.bind(res); res.json = (b) => { if (res.statusCode >= 400) console.warn("[SIGNUP]", res.statusCode, b.message || b.errors?.map((e) => `${e.path}: ${e.msg}`)); return send(b); };
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
