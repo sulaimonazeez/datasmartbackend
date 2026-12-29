@@ -8,7 +8,7 @@ import { resend } from "../../emailService.js";
 import { renderCampaignEmail } from "../campaignEmailTemplate.js";
 import { generateUnsubscribeToken } from "../../../utils/unsubscribeToken.js";
 
-const FROM = process.env.EMAIL_FROM || "PayStar <supports@paystar.com.ng>";
+const FROM = process.env.EMAIL_FROM || "DataSmart <no-reply@datasmart.com.ng>";
 // The unsubscribe link must point at THIS backend's deployment (it's an
 // API route), not FRONTEND_URL (the React SPA) which has no idea what
 // /api/preferences/unsubscribe is.
@@ -49,7 +49,7 @@ export async function send(campaign, user) {
     await resend.emails.send({
       from: FROM,
       to: user.email,
-      subject: campaign.subject || campaign.title || "PayStar Update",
+      subject: campaign.subject || campaign.title || "DataSmart Update",
       html: renderCampaignEmail(campaign, { unsubscribeUrl, firstName: user.firstName }),
     });
     return { success: true };

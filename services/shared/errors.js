@@ -1,7 +1,7 @@
 /**
  * services/shared/errors.js
  *
- * Custom error classes for PayStar.
+ * Custom error classes for DataSmart.
  * Throw these in services/controllers instead of generic errors.
  *
  * Usage:

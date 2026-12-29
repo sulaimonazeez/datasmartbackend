@@ -50,7 +50,7 @@ export function generateReceiptPdfBuffer({ purchase, user }) {
 
       // ── Header band ──
       doc.rect(0, 0, doc.page.width, 90).fill(gold);
-      doc.fillColor("#000").fontSize(22).font("Helvetica-Bold").text("PayStar", 50, 30);
+      doc.fillColor("#000").fontSize(22).font("Helvetica-Bold").text("DataSmart", 50, 30);
       doc.fontSize(9).font("Helvetica").fillColor("#3a2e00").text("PAYMENT RECEIPT", 50, 58);
 
       doc.fillColor(dark);
@@ -104,7 +104,7 @@ export function generateReceiptPdfBuffer({ purchase, user }) {
       // ── Footer ──
       doc.fontSize(8).fillColor(grey).font("Helvetica").text(
         "This is a system-generated receipt and does not require a signature. " +
-          "For support, contact support@paystar.com.ng.",
+          "For support, contact support@datasmart.com.ng.",
         50,
         750,
         { width: 495, align: "center" }

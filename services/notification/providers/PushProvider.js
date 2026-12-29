@@ -12,7 +12,7 @@
 //   VAPID_PUBLIC_KEY   — base64url public key  (generate once, see README)
 //   VAPID_PRIVATE_KEY  — base64url private key (keep secret)
 //   VAPID_SUBJECT      — mailto: or https: contact URL
-//                        e.g. "mailto:support@paystar.com.ng"
+//                        e.g. "mailto:support@datasmart.com.ng"
 //
 // Generate a key pair once with:
 //   node -e "const wp=require('web-push'); const k=wp.generateVAPIDKeys(); console.log(k);"
@@ -32,7 +32,7 @@ export const channel = "push";
 
 const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
-const VAPID_SUBJECT     = process.env.VAPID_SUBJECT || "mailto:support@paystar.com.ng";
+const VAPID_SUBJECT     = process.env.VAPID_SUBJECT || "mailto:support@datasmart.com.ng";
 
 if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
   console.error(
@@ -48,14 +48,14 @@ if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
 
 function buildPayload(campaign) {
   return JSON.stringify({
-    title:   campaign.title   || "PayStar",
+    title:   campaign.title   || "DataSmart",
     body:    campaign.message
                ? campaign.message.replace(/<[^>]+>/g, "").slice(0, 200) // strip HTML tags
                : "You have a new notification",
-    icon:    "/paystar.png",
-    badge:   "/paystar.png",
+    icon:    "/datasmart.png",
+    badge:   "/datasmart.png",
     url:     campaign.ctaUrl  || "/notifications",
-    tag:     `paystar-campaign-${campaign._id}`,
+    tag:     `datasmart-campaign-${campaign._id}`,
     actions: campaign.ctaText && campaign.ctaUrl
       ? [{ action: "open", title: campaign.ctaText }]
       : [],
@@ -171,12 +171,12 @@ export async function sendDirectPush(userId, { title, body, url = "/notification
   if (!subscriptions.length) return;
 
   const payload = JSON.stringify({
-    title: title || "PayStar",
+    title: title || "DataSmart",
     body:  body  || "",
-    icon:  "/paystar.png",
-    badge: "/paystar.png",
+    icon:  "/datasmart.png",
+    badge: "/datasmart.png",
     url,
-    tag:   tag || `paystar-direct-${Date.now()}`,
+    tag:   tag || `datasmart-direct-${Date.now()}`,
   });
 
   await Promise.all(

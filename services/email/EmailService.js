@@ -13,8 +13,8 @@ import { sendViaResend } from "./providers/resendProvider.js";
 import { sendViaBrevo  } from "./providers/brevoProvider.js";
 import { header, footer, wrap, naira, fmtDate } from "../emailService.js";
 
-const SITE    = process.env.FRONTEND_URL  || "https://paystar.com.ng";
-const SUPPORT = process.env.SUPPORT_EMAIL || "support@paystar.com.ng";
+const SITE    = process.env.FRONTEND_URL  || "https://datasmart.com.ng";
+const SUPPORT = process.env.SUPPORT_EMAIL || "support@datasmart.com.ng";
 
 // ── Internal helpers ─────────────────────────────────────────────────
 
@@ -41,14 +41,14 @@ async function sendTransactional(opts) {
 
 export async function sendOTP({ to, firstName, otp }) {
   await sendSecure({
-    to, subject: "Your PayStar Password Reset OTP",
+    to, subject: "Your DataSmart Password Reset OTP",
     html: wrap(`
       ${header("Password Reset")}
       <tr><td style="padding:40px;text-align:center;">
         <div style="font-size:2.5rem;margin-bottom:16px;">🔐</div>
         <h1 style="margin:0 0 8px;font-size:1.35rem;color:#fff;font-weight:800;">Reset Your Password</h1>
         <p style="margin:0 0 28px;color:#6B7394;font-size:0.9rem;line-height:1.7;">
-          Hi ${firstName}, use the OTP below to reset your PayStar password.<br/>
+          Hi ${firstName}, use the OTP below to reset your DataSmart password.<br/>
           It expires in <strong style="color:#F0A500;">10 minutes</strong>.
         </p>
         <div style="background:rgba(240,165,0,0.08);border:2px dashed rgba(240,165,0,0.3);border-radius:16px;padding:28px;margin-bottom:28px;">
@@ -57,7 +57,7 @@ export async function sendOTP({ to, firstName, otp }) {
         </div>
         <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:14px 18px;margin-bottom:24px;text-align:left;">
           <p style="margin:0;color:#FF4D6D;font-size:0.82rem;line-height:1.65;">
-            ⚠️ <strong>Never share this OTP.</strong> PayStar will never ask for it.
+            ⚠️ <strong>Never share this OTP.</strong> DataSmart will never ask for it.
           </p>
         </div>
       </td></tr>
@@ -72,7 +72,7 @@ export async function sendPasswordReset({ to, firstName, otp }) {
 
 export async function sendLoginAlert({ to, firstName, ip, userAgent }) {
   await sendSecure({
-    to, subject: "🔐 New login to your PayStar account",
+    to, subject: "🔐 New login to your DataSmart account",
     html: wrap(`
       ${header("Security Alert")}
       <tr><td style="padding:40px;">
@@ -102,7 +102,7 @@ export async function sendLoginAlert({ to, firstName, ip, userAgent }) {
 
 export async function sendPinLocked({ to, firstName }) {
   await sendSecure({
-    to, subject: "🔒 Your PayStar transaction PIN is locked",
+    to, subject: "🔒 Your DataSmart transaction PIN is locked",
     html: wrap(`
       ${header("Security Alert")}
       <tr><td style="padding:40px;text-align:center;">
@@ -122,7 +122,7 @@ export async function sendPinLocked({ to, firstName }) {
 
 export async function sendPinResetOtp({ to, firstName, otp }) {
   await sendSecure({
-    to, subject: "Your PayStar PIN Reset Code",
+    to, subject: "Your DataSmart PIN Reset Code",
     html: wrap(`
       ${header("PIN Reset")}
       <tr><td style="padding:40px;text-align:center;">
@@ -134,7 +134,7 @@ export async function sendPinResetOtp({ to, firstName, otp }) {
         <div style="background:rgba(240,165,0,0.08);border:2px dashed rgba(240,165,0,0.3);border-radius:16px;padding:28px;margin-bottom:28px;">
           <div style="font-size:2.8rem;font-weight:900;letter-spacing:0.4em;color:#F0A500;font-family:'Courier New',monospace;">${otp}</div>
         </div>
-        <p style="margin:0;color:#FF4D6D;font-size:0.82rem;">⚠️ Never share this code. PayStar will never ask for it.</p>
+        <p style="margin:0;color:#FF4D6D;font-size:0.82rem;">⚠️ Never share this code. DataSmart will never ask for it.</p>
       </td></tr>
       ${footer()}
     `),
@@ -143,7 +143,7 @@ export async function sendPinResetOtp({ to, firstName, otp }) {
 
 export async function sendPinResetSuccess({ to, firstName }) {
   await sendSecure({
-    to, subject: "✅ Your PayStar transaction PIN has been reset",
+    to, subject: "✅ Your DataSmart transaction PIN has been reset",
     html: wrap(`
       ${header("PIN Reset")}
       <tr><td style="padding:40px;text-align:center;">
@@ -160,7 +160,7 @@ export async function sendPinResetSuccess({ to, firstName }) {
 
 export async function sendPasswordChanged({ to, firstName }) {
   await sendSecure({
-    to, subject: "🔑 Your PayStar password was changed",
+    to, subject: "🔑 Your DataSmart password was changed",
     html: wrap(`
       ${header("Security Alert")}
       <tr><td style="padding:40px;text-align:center;">
@@ -186,7 +186,7 @@ export async function sendPasswordChanged({ to, firstName }) {
 
 export async function sendWelcomeEmail({ to, firstName }) {
   await sendTransactional({
-    to, subject: `🎉 Welcome to PayStar, ${firstName}!`,
+    to, subject: `🎉 Welcome to DataSmart, ${firstName}!`,
     html: wrap(`
       ${header("Account Created")}
       <tr><td style="padding:40px;">
@@ -194,7 +194,7 @@ export async function sendWelcomeEmail({ to, firstName }) {
           <div style="font-size:3rem;">🎉</div>
           <h1 style="margin:8px 0 6px;font-size:1.5rem;color:#fff;font-weight:800;">Welcome, ${firstName}!</h1>
           <p style="margin:0;color:#6B7394;font-size:0.92rem;line-height:1.7;">
-            Your PayStar account is live. Buy cheap data, airtime, pay bills and more — instantly, 24/7.
+            Your DataSmart account is live. Buy cheap data, airtime, pay bills and more — instantly, 24/7.
           </p>
         </div>
         <div style="text-align:center;margin:28px 0;">
@@ -215,14 +215,14 @@ export async function sendWelcomeEmail({ to, firstName }) {
 
 export async function sendWalletFunded({ to, firstName, amount, settleAmount, fees, reference, newBalance }) {
   await sendTransactional({
-    to, subject: `✅ Wallet Funded — ${naira(settleAmount)} credited to your PayStar account`,
+    to, subject: `✅ Wallet Funded — ${naira(settleAmount)} credited to your DataSmart account`,
     html: wrap(`
       ${header("Wallet Funded")}
       <tr><td style="padding:40px;">
         <div style="text-align:center;margin-bottom:28px;">
           <div style="font-size:2rem;margin-bottom:16px;">✅</div>
           <h1 style="margin:0 0 6px;font-size:1.4rem;color:#fff;font-weight:800;">Wallet Credited</h1>
-          <p style="margin:0;color:#6B7394;font-size:0.9rem;">Hi ${firstName}, your PayStar wallet has been funded.</p>
+          <p style="margin:0;color:#6B7394;font-size:0.9rem;">Hi ${firstName}, your DataSmart wallet has been funded.</p>
         </div>
         <div style="background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.2);border-radius:16px;padding:28px;text-align:center;margin-bottom:28px;">
           <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#6B7394;margin-bottom:8px;">Amount Credited</div>
@@ -255,7 +255,7 @@ export async function sendWalletFunded({ to, firstName, amount, settleAmount, fe
 
 export async function sendTransactionReceipt({ to, firstName, purchase, pdfBuffer }) {
   const attachments = pdfBuffer ? [{
-    filename: `PayStar-Receipt-${purchase.reference}.pdf`,
+    filename: `DataSmart-Receipt-${purchase.reference}.pdf`,
     content:  pdfBuffer,
   }] : [];
 

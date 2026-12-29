@@ -1,13 +1,13 @@
 // ═══════════════════════════════════════════════════════════
-// PayStar — Reseller Key Service
+// DataSmart — Reseller Key Service
 // Handles API key generation, hashing, and HMAC verification.
 // ═══════════════════════════════════════════════════════════
 
 import crypto from "crypto";
 
 // ── Constants ────────────────────────────────────────────────
-const KEY_PREFIX = "psk_";    // "PayStar Key"
-const SECRET_PREFIX = "pss_"; // "PayStar Secret"
+const KEY_PREFIX = "psk_";    // "DataSmart Key"
+const SECRET_PREFIX = "pss_"; // "DataSmart Secret"
 const PREFIX_DISPLAY_LENGTH = 12; // chars shown in keyPrefix field
 
 /**
@@ -62,7 +62,7 @@ export function computeSignature(payload, rawSecret) {
  * Verify that an incoming HMAC signature is valid.
  * Constant-time comparison to prevent timing attacks.
  *
- * @param {string} incoming  - Signature sent in X-PayStar-Signature header
+ * @param {string} incoming  - Signature sent in X-DataSmart-Signature header
  * @param {string} expected  - Signature we computed from the request
  */
 export function verifySignature(incoming, expected) {

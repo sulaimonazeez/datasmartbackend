@@ -1,7 +1,7 @@
 // services/realtime/client.js
 //
 // Thin wrapper around the Supabase client used ONLY as a realtime
-// transport (Broadcast). No PayStar data is ever stored in Supabase.
+// transport (Broadcast). No DataSmart data is ever stored in Supabase.
 //
 // If SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set, `enabled` is
 // false and every publish() call becomes a silent no-op — this lets the

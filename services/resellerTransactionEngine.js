@@ -58,7 +58,7 @@ const toClientResult = (tx, { idempotent = false } = {}) => {
  * @param {Object} opts
  * @param {string} opts.resellerId
  * @param {("data"|"airtime"|"cable"|"electricity")} opts.serviceType
- * @param {number} opts.baseCost - what the provider charges PayStar
+ * @param {number} opts.baseCost - what the provider charges DataSmart
  * @param {number} opts.amountCharged - what the reseller is charged (baseCost + markup)
  * @param {string} opts.recipient - phone number / card number
  * @param {string} [opts.planId]

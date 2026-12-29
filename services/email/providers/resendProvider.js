@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-const FROM   = process.env.EMAIL_FROM || "PayStar <supports@paystar.com.ng>";
+const FROM   = process.env.EMAIL_FROM || "DataSmart <no-reply@datasmart.com.ng>";
 
 export async function sendViaResend({ to, subject, html, attachments = [] }) {
   const payload = { from: FROM, to, subject, html };

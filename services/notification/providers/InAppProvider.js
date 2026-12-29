@@ -31,7 +31,7 @@ export async function send(campaign, user) {
   try {
     await Notification.create({
       user: user._id,
-      title: campaign.title || campaign.subject || "PayStar",
+      title: campaign.title || campaign.subject || "DataSmart",
       body: campaign.message ? stripHtml(campaign.message) : "",
       type: TYPE_MAP[campaign.campaignType] || "system",
     });

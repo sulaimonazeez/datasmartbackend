@@ -1,7 +1,7 @@
 // services/notification/campaignEmailTemplate.js
 //
 // Renders a NotificationCampaign into the same branded shell used by
-// every other PayStar email (services/emailService.js) — reuses
+// every other DataSmart email (services/emailService.js) — reuses
 // header()/footer()/wrap() instead of duplicating the markup.
 
 import { header, footer, wrap } from "../emailService.js";

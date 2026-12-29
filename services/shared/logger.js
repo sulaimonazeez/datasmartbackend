@@ -1,7 +1,7 @@
 /**
  * services/shared/logger.js
  *
- * Structured logger for PayStar.
+ * Structured logger for DataSmart.
  * Replaces scattered console.log/console.error calls.
  *
  * Usage:

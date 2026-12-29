@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════
-// PayStar — Payvessel Virtual Account Service (Reseller)
+// DataSmart — Payvessel Virtual Account Service (Reseller)
 // Creates a dedicated virtual bank account for each reseller.
 // When the reseller transfers money to this account, Payvessel
 // calls our webhook and we credit their wallet automatically.

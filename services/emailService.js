@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════
-// PayStar — Email Service
+// DataSmart — Email Service
 // All transactional emails in one place
 // Provider: Resend
 // ═══════════════════════════════════════════════════════════
@@ -10,18 +10,18 @@ export const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Use your verified domain once set up in Resend dashboard
 // Until then, onboarding@resend.dev works for testing
-const FROM    = process.env.EMAIL_FROM    || "PayStar <supports@paystar.com.ng>"
-const SITE    = process.env.FRONTEND_URL  || "https://paystar.com.ng";
-const SUPPORT = process.env.SUPPORT_EMAIL || "support@paystar.com.ng";
+const FROM    = process.env.EMAIL_FROM    || "DataSmart <no-reply@datasmart.com.ng>"
+const SITE    = process.env.FRONTEND_URL  || "https://datasmart.com.ng";
+const SUPPORT = process.env.SUPPORT_EMAIL || "support@datasmart.com.ng";
 
 // ── Shared brand header / footer HTML ─────────────────────
 // Exported so other modules (e.g. the Notification Center's campaign
-// email template) can reuse the exact same PayStar branding instead of
+// email template) can reuse the exact same DataSmart branding instead of
 // duplicating it.
 export const header = (subtitle = "Your VTU Platform") => `
   <tr>
     <td style="background:linear-gradient(135deg,#F0A500,#FFD166);padding:32px 40px;text-align:center;">
-      <div style="font-size:1.6rem;font-weight:900;color:#000;letter-spacing:0.05em;">PayStar</div>
+      <div style="font-size:1.6rem;font-weight:900;color:#000;letter-spacing:0.05em;">DataSmart</div>
       <div style="font-size:0.76rem;color:rgba(0,0,0,0.6);font-weight:600;letter-spacing:0.12em;text-transform:uppercase;margin-top:4px;">${subtitle}</div>
     </td>
   </tr>`;
@@ -30,11 +30,11 @@ export const footer = () => `
   <tr>
     <td style="background:#060810;padding:22px 40px;border-top:1px solid rgba(240,165,0,0.08);text-align:center;">
       <p style="margin:0 0 6px;color:#4B5563;font-size:0.75rem;">
-        <a href="${SITE}" style="color:#F0A500;text-decoration:none;">paystar.com.ng</a>
+        <a href="${SITE}" style="color:#F0A500;text-decoration:none;">datasmart.com.ng</a>
         &nbsp;·&nbsp;
         <a href="mailto:${SUPPORT}" style="color:#F0A500;text-decoration:none;">${SUPPORT}</a>
       </p>
-      <p style="margin:0;color:#374151;font-size:0.7rem;">© ${new Date().getFullYear()} PayStar. All rights reserved.</p>
+      <p style="margin:0;color:#374151;font-size:0.7rem;">© ${new Date().getFullYear()} DataSmart. All rights reserved.</p>
     </td>
   </tr>`;
 
@@ -43,7 +43,7 @@ export const wrap = (rows) => `<!DOCTYPE html>
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>PayStar</title>
+  <title>DataSmart</title>
 </head>
 <body style="margin:0;padding:0;background:#060810;font-family:'Segoe UI',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#060810;padding:40px 16px;">
@@ -101,7 +101,7 @@ export async function sendWelcomeEmail({ to, firstName }) {
   await resend.emails.send({
     from: FROM,
     to,
-    subject: `🎉 Welcome to PayStar, ${firstName}!`,
+    subject: `🎉 Welcome to DataSmart, ${firstName}!`,
     html: wrap(`
       ${header("Account Created")}
       <tr><td style="padding:40px;">
@@ -109,7 +109,7 @@ export async function sendWelcomeEmail({ to, firstName }) {
           <div style="font-size:3rem;">🎉</div>
           <h1 style="margin:8px 0 6px;font-size:1.5rem;color:#fff;font-weight:800;">Welcome, ${firstName}!</h1>
           <p style="margin:0;color:#6B7394;font-size:0.92rem;line-height:1.7;">
-            Your PayStar account is live. Buy cheap data, airtime, pay bills and more — instantly, 24/7.
+            Your DataSmart account is live. Buy cheap data, airtime, pay bills and more — instantly, 24/7.
           </p>
         </div>
 
@@ -158,7 +158,7 @@ export async function sendWalletFundedEmail({
   await resend.emails.send({
     from: FROM,
     to,
-    subject: `✅ Wallet Funded — ${naira(settleAmount)} credited to your PayStar account`,
+    subject: `✅ Wallet Funded — ${naira(settleAmount)} credited to your DataSmart account`,
     html: wrap(`
       ${header("Wallet Funded")}
       <tr><td style="padding:40px;">
@@ -167,7 +167,7 @@ export async function sendWalletFundedEmail({
         <div style="text-align:center;margin-bottom:28px;">
           <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;background:rgba(34,197,94,0.12);border:2px solid rgba(34,197,94,0.25);border-radius:50%;font-size:2rem;margin-bottom:16px;">✅</div>
           <h1 style="margin:0 0 6px;font-size:1.4rem;color:#fff;font-weight:800;">Wallet Credited</h1>
-          <p style="margin:0;color:#6B7394;font-size:0.9rem;">Hi ${firstName}, your PayStar wallet has been funded.</p>
+          <p style="margin:0;color:#6B7394;font-size:0.9rem;">Hi ${firstName}, your DataSmart wallet has been funded.</p>
         </div>
 
         <!-- Amount highlight -->
@@ -208,7 +208,7 @@ export async function sendWalletFundedEmail({
         <!-- Not you? -->
         <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:14px 18px;margin-bottom:8px;">
           <p style="margin:0;color:#EF4444;font-size:0.82rem;line-height:1.65;">
-            🔒 <strong>Not you?</strong> If you didn't fund your PayStar wallet, contact us immediately at
+            🔒 <strong>Not you?</strong> If you didn't fund your DataSmart wallet, contact us immediately at
             <a href="mailto:${SUPPORT}" style="color:#EF4444;font-weight:700;">${SUPPORT}</a>
           </p>
         </div>
@@ -227,14 +227,14 @@ export async function sendOtpEmail({ to, firstName, otp }) {
   await resend.emails.send({
     from: FROM,
     to,
-    subject: "Your PayStar Password Reset OTP",
+    subject: "Your DataSmart Password Reset OTP",
     html: wrap(`
       ${header("Password Reset")}
       <tr><td style="padding:40px;text-align:center;">
         <div style="font-size:2.5rem;margin-bottom:16px;">🔐</div>
         <h1 style="margin:0 0 8px;font-size:1.35rem;color:#fff;font-weight:800;">Reset Your Password</h1>
         <p style="margin:0 0 28px;color:#6B7394;font-size:0.9rem;line-height:1.7;">
-          Hi ${firstName}, use the OTP below to reset your PayStar password.<br/>
+          Hi ${firstName}, use the OTP below to reset your DataSmart password.<br/>
           It expires in <strong style="color:#F0A500;">10 minutes</strong>.
         </p>
         <div style="background:rgba(240,165,0,0.08);border:2px dashed rgba(240,165,0,0.3);border-radius:16px;padding:28px;margin-bottom:28px;display:inline-block;width:100%;box-sizing:border-box;">
@@ -243,7 +243,7 @@ export async function sendOtpEmail({ to, firstName, otp }) {
         </div>
         <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:14px 18px;margin-bottom:24px;text-align:left;">
           <p style="margin:0;color:#FF4D6D;font-size:0.82rem;line-height:1.65;">
-            ⚠️ <strong>Never share this OTP with anyone.</strong> PayStar will never ask for your OTP.
+            ⚠️ <strong>Never share this OTP with anyone.</strong> DataSmart will never ask for your OTP.
           </p>
         </div>
         <p style="margin:0;color:#6B7394;font-size:0.78rem;line-height:1.7;">
@@ -282,7 +282,7 @@ export async function sendResellerOwnerEmail(data) {
   const date      = fmtDate(data.submitted_at);
   const waPhone   = data.phone.replace(/\D/g, "").replace(/^0/, "234");
   const waText    = encodeURIComponent(
-    `Hi ${data.fullname.split(" ")[0]}! I'm from PayStar, reaching out about your VTU business application for "${data.business}". Are you available to discuss?`
+    `Hi ${data.fullname.split(" ")[0]}! I'm from DataSmart, reaching out about your VTU business application for "${data.business}". Are you available to discuss?`
   );
 
   await resend.emails.send({
@@ -298,7 +298,7 @@ export async function sendResellerOwnerEmail(data) {
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.1);">
       <tr><td style="background:linear-gradient(135deg,#FF5B2E,#FF2E7E);padding:32px;text-align:center;">
         <h1 style="margin:0;font-size:1.6rem;font-weight:900;color:#fff;">⚡ New VTU Application</h1>
-        <p style="margin:8px 0 0;color:rgba(255,255,255,.8);font-size:0.88rem;">Someone wants to own a VTU business on PayStar</p>
+        <p style="margin:8px 0 0;color:rgba(255,255,255,.8);font-size:0.88rem;">Someone wants to own a VTU business on DataSmart</p>
       </td></tr>
       <tr><td style="padding:32px;">
         ${data.plan === "enterprise" ? `<div style="background:rgba(255,91,46,.08);border:1px solid rgba(255,91,46,.2);border-radius:10px;padding:12px 16px;color:#FF5B2E;font-size:0.85rem;font-weight:700;margin-bottom:20px;">🔥 HIGH PRIORITY — Enterprise plan interest</div>` : ""}
@@ -363,7 +363,7 @@ export async function sendResellerOwnerEmail(data) {
         </div>
       </td></tr>
       <tr><td style="padding:18px 32px;border-top:1px solid #f0f0f0;text-align:center;font-size:0.72rem;color:#9ca3af;">
-        Received: ${date} · paystar.com.ng/reseller · PayStar Lead System
+        Received: ${date} · datasmart.com.ng/reseller · DataSmart Lead System
       </td></tr>
     </table>
   </td></tr>
@@ -377,7 +377,7 @@ export async function sendResellerOwnerEmail(data) {
 export async function sendResellerApplicantEmail(data) {
   const planLabel = PLAN_LABELS[data.plan] || data.plan;
   const waText    = encodeURIComponent(
-    `Hi, I just applied for the PayStar white-label VTU business. My name is ${data.fullname}.`
+    `Hi, I just applied for the DataSmart white-label VTU business. My name is ${data.fullname}.`
   );
   const waNumber  = process.env.BUSINESS_WHATSAPP || "2348080891605";
 
@@ -396,7 +396,7 @@ export async function sendResellerApplicantEmail(data) {
       <tr><td style="padding:36px;">
         <p style="margin:0 0 16px;color:#d1d5db;font-size:0.93rem;line-height:1.7;">
           Hi <strong style="color:#fff;">${data.fullname.split(" ")[0]}</strong>,<br/>
-          Thank you for applying to launch <strong style="color:#F0A500;">${data.business}</strong> on PayStar's infrastructure. We're excited to help you build your VTU business.
+          Thank you for applying to launch <strong style="color:#F0A500;">${data.business}</strong> on DataSmart's infrastructure. We're excited to help you build your VTU business.
         </p>
 
         <!-- Summary -->
@@ -454,13 +454,13 @@ export async function sendResellerWelcomeEmail({ to, ownerName, businessName }) 
     await resend.emails.send({
       from: FROM,
       to,
-      subject: `Welcome to PayStar Reseller — ${businessName}`,
+      subject: `Welcome to DataSmart Reseller — ${businessName}`,
       html: wrap(`
         ${header("Welcome, Reseller!")}
         <tr><td style="padding:40px;">
           <p style="color:#e2e8f0;font-size:0.95rem;margin:0 0 16px;">Hi ${ownerName},</p>
           <p style="color:#94a3b8;font-size:0.88rem;line-height:1.7;margin:0 0 20px;">
-            Your PayStar reseller account for <strong style="color:#F0A500;">${businessName}</strong> has been created successfully.<br/>
+            Your DataSmart reseller account for <strong style="color:#F0A500;">${businessName}</strong> has been created successfully.<br/>
             Your account is currently <strong>pending admin approval</strong>. You'll receive another email once it's activated.
           </p>
           <p style="color:#94a3b8;font-size:0.88rem;line-height:1.7;margin:0 0 20px;">
@@ -483,7 +483,7 @@ export async function sendResellerOtpEmail({ to, ownerName, otp }) {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: "Your PayStar Reseller Password Reset OTP",
+      subject: "Your DataSmart Reseller Password Reset OTP",
       html: wrap(`
         ${header("Reset Password")}
         <tr><td style="padding:40px;text-align:center;">
@@ -557,7 +557,7 @@ export async function sendNewDeviceLoginEmail({ to, firstName, ip, userAgent }) 
     await resend.emails.send({
       from: FROM,
       to,
-      subject: "🔐 New login to your PayStar account",
+      subject: "🔐 New login to your DataSmart account",
       html: wrap(`
         ${header("Security Alert")}
         <tr><td style="padding:40px;">
@@ -613,14 +613,14 @@ export async function sendPasswordChangedEmail({ to, firstName }) {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: "🔑 Your PayStar password was changed",
+      subject: "🔑 Your DataSmart password was changed",
       html: wrap(`
         ${header("Security Alert")}
         <tr><td style="padding:40px;">
           <div style="text-align:center;margin-bottom:24px;">
             <div style="font-size:2.4rem;">🔑</div>
             <h1 style="margin:8px 0 6px;font-size:1.35rem;color:#fff;font-weight:800;">Password changed</h1>
-            <p style="margin:0;color:#6B7394;font-size:0.9rem;">Hi ${firstName}, your PayStar account password was just changed on ${fmtDate()}.</p>
+            <p style="margin:0;color:#6B7394;font-size:0.9rem;">Hi ${firstName}, your DataSmart account password was just changed on ${fmtDate()}.</p>
           </div>
           ${dangerBox("If you didn't make this change, contact")}
         </td></tr>
@@ -729,7 +729,7 @@ export async function sendReceiptEmail({ to, firstName, purchase, pdfBuffer }) {
       `),
       attachments: [
         {
-          filename: `PayStar-Receipt-${purchase.reference}.pdf`,
+          filename: `DataSmart-Receipt-${purchase.reference}.pdf`,
           content: pdfBuffer,
         },
       ],
@@ -808,14 +808,14 @@ export async function sendPinLockedEmail({ to, firstName }) {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: "🔒 Your PayStar transaction PIN is locked",
+      subject: "🔒 Your DataSmart transaction PIN is locked",
       html: wrap(`
         ${header("Security Alert")}
         <tr><td style="padding:40px;text-align:center;">
           <div style="font-size:2.5rem;margin-bottom:16px;">🔒</div>
           <h1 style="margin:0 0 8px;font-size:1.35rem;color:#fff;font-weight:800;">Transaction PIN Locked</h1>
           <p style="margin:0 0 24px;color:#6B7394;font-size:0.9rem;line-height:1.7;">
-            Hi ${firstName || ""}, your PayStar transaction PIN was entered incorrectly
+            Hi ${firstName || ""}, your DataSmart transaction PIN was entered incorrectly
             3 times in a row, so we've locked it to protect your wallet.
           </p>
           <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:16px 18px;margin-bottom:24px;text-align:left;">
@@ -825,7 +825,7 @@ export async function sendPinLockedEmail({ to, firstName }) {
             </p>
           </div>
           <p style="margin:0 0 8px;color:#e2e8f0;font-size:0.9rem;line-height:1.7;">
-            To unlock it: open the PayStar app, go to <strong>Profile &gt; Reset PIN</strong>,
+            To unlock it: open the DataSmart app, go to <strong>Profile &gt; Reset PIN</strong>,
             and confirm your email with the code we send you before choosing a new PIN.
           </p>
           <p style="margin:16px 0 0;color:#6B7394;font-size:0.78rem;line-height:1.7;">
@@ -843,7 +843,7 @@ export async function sendPinResetOtpEmail({ to, firstName, otp }) {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: "Your PayStar PIN Reset Code",
+      subject: "Your DataSmart PIN Reset Code",
       html: wrap(`
         ${header("PIN Reset")}
         <tr><td style="padding:40px;text-align:center;">
@@ -859,7 +859,7 @@ export async function sendPinResetOtpEmail({ to, firstName, otp }) {
           </div>
           <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:14px 18px;margin-bottom:24px;text-align:left;">
             <p style="margin:0;color:#FF4D6D;font-size:0.82rem;line-height:1.65;">
-              ⚠️ <strong>Never share this code with anyone.</strong> PayStar will never ask for it.
+              ⚠️ <strong>Never share this code with anyone.</strong> DataSmart will never ask for it.
             </p>
           </div>
           <p style="margin:0;color:#6B7394;font-size:0.78rem;line-height:1.7;">
@@ -877,7 +877,7 @@ export async function sendPinResetSuccessEmail({ to, firstName }) {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: "✅ Your PayStar transaction PIN has been reset",
+      subject: "✅ Your DataSmart transaction PIN has been reset",
       html: wrap(`
         ${header("PIN Reset")}
         <tr><td style="padding:40px;text-align:center;">
@@ -923,7 +923,7 @@ export async function sendSupportMessageEmail({ message, userEmail, userName, us
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.1);">
       <tr><td style="background:linear-gradient(135deg,#F0A500,#FFD166);padding:28px 32px;text-align:center;">
         <h1 style="margin:0;font-size:1.4rem;font-weight:900;color:#000;">📩 Support Message</h1>
-        <p style="margin:6px 0 0;color:rgba(0,0,0,.6);font-size:0.85rem;font-weight:600;">Submitted via the PayStar mobile app</p>
+        <p style="margin:6px 0 0;color:rgba(0,0,0,.6);font-size:0.85rem;font-weight:600;">Submitted via the DataSmart mobile app</p>
       </td></tr>
       <tr><td style="padding:28px 32px;">
 

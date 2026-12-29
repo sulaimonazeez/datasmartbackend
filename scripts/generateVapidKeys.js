@@ -12,7 +12,7 @@
 //   Backend (Vercel / .env):
 //     VAPID_PUBLIC_KEY=<publicKey>
 //     VAPID_PRIVATE_KEY=<privateKey>
-//     VAPID_SUBJECT=mailto:support@paystar.com.ng
+//     VAPID_SUBJECT=mailto:support@datasmart.com.ng
 //
 //   Frontend (Vercel / .env):
 //     VITE_VAPID_PUBLIC_KEY=<publicKey>   ← same public key, different var name
@@ -25,12 +25,12 @@ import webpush from "web-push";
 const keys = webpush.generateVAPIDKeys();
 
 console.log("\n========================================");
-console.log("  PayStar VAPID Keys — Generated Once  ");
+console.log("  DataSmart VAPID Keys — Generated Once  ");
 console.log("========================================\n");
 console.log("Add these to your environment variables:\n");
 console.log(`VAPID_PUBLIC_KEY=${keys.publicKey}`);
 console.log(`VAPID_PRIVATE_KEY=${keys.privateKey}`);
-console.log(`VAPID_SUBJECT=mailto:support@paystar.com.ng`);
+console.log(`VAPID_SUBJECT=mailto:support@datasmart.com.ng`);
 console.log(`\n--- Frontend (.env / Vercel) ---`);
 console.log(`VITE_VAPID_PUBLIC_KEY=${keys.publicKey}`);
 console.log("\n⚠️  IMPORTANT: Save these now. Do NOT run this script again.");
