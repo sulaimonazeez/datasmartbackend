@@ -15,8 +15,8 @@ import VirtualCard from "../models/VirtualCard.js";
 
 const PAYVESSEL_BASE = "https://api.payvessel.com";
 const HEADERS = () => ({
-  "api-key":    process.env.PAYVSSEL_APIKEY,
-  "api-secret": process.env.PAYVSSEL_SECRETKEY,
+  "api-key":    process.env.PAYVSSEL_APIKEY || process.env.PAYVESSEL_API_KEY,
+  "api-secret": process.env.PAYVSSEL_SECRETKEY || process.env.PAYVESSEL_SECRET_KEY,
   "Content-Type": "application/json",
 });
 
